@@ -34,18 +34,25 @@ No network requests, no API key and no hashing in this phase.
 
 ### Phase 1: identify the game
 
-- Find the ROM from the shortcut, hash it with `rcheevos`, and match it to an RA game.
-- Allow a manual RA game id as an override.
-- Every game ends in exactly one state, and the interface always says which:
+Done for cartridge systems:
 
-| State        | Meaning                                          |
-| ------------ | ------------------------------------------------ |
-| matched      | The hash belongs to an RA game with achievements |
-| no-set       | RA knows the game, but it has no achievements    |
-| unknown-hash | RA does not know this version of the file        |
-| unreadable   | Missing file, unsupported format or read error   |
-| not-a-rom    | The shortcut does not appear to launch a ROM     |
-| signed-out   | No RA account is configured                      |
+- The player signs in with an RA username and web API key in the plugin's Decky menu.
+- The ROM is found in the shortcut's launch command, also inside a zip, and hashed by RA's rules.
+- The hash is looked up in RA's list of games for that system. Lists are kept for a week.
+
+Still to do: disc games, arcade games, 7z files, and a manual RA game id as an override.
+
+Every game ends in exactly one state, and the interface always says which:
+
+| State        | Meaning                                                               |
+| ------------ | --------------------------------------------------------------------- |
+| matched      | The hash belongs to an RA game with achievements                      |
+| no-set       | RA knows the game, but it has no achievements                         |
+| unknown-hash | RA does not know this version of the file                             |
+| unreadable   | The file is missing, damaged, or of a kind the plugin cannot identify |
+| not-a-rom    | The shortcut does not appear to launch a ROM                          |
+| signed-out   | No RA account is configured                                           |
+| unavailable  | RA did not answer and there is no saved list, or RA refused the key   |
 
 ### Phase 2: achievements
 
@@ -56,7 +63,7 @@ No network requests, no API key and no hashing in this phase.
 ## Design constraints for all phases
 
 - Requests to RA are made only by the plugin's own Python backend. Never use Decky's `fetchNoCors` for them: Decky writes the full address to its log, and RA's API takes the key as a query parameter.
-- The API key is never logged and never sent back to the frontend after it is saved.
+- The API key is never logged and never sent back to the frontend after it is saved. Decky prints the arguments of backend calls to the console and Steam saves the console to a file, so the key is sent as an object, which prints as `[object Object]`.
 - All knowledge of Steam's private internals lives in one small module, separate from the panels, so a Steam update means fixing one file.
 - The panels know nothing about where data comes from.
 - Respect RA's guidance to cache; no polling.

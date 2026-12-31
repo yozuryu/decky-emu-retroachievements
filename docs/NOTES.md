@@ -1,4 +1,4 @@
-# Notes: Steam's game page
+# Notes: Steam, Decky and RetroAchievements
 
 Client 1798075442 (Steam for Mac, public beta), Decky 4.0.1-pre1, `@decky/ui` 5.0.4, React 19.1.1. Checked 2026-12-31.
 
@@ -24,6 +24,23 @@ All of this is in `src/steam/gamePage.tsx`.
 | The Activity tab of the test shortcut renders no content of its own                        | Its section set is `nonsteam, notes, screenshots`, and the Activity component draws none of these                         |
 | Steam's `Focusable` takes `focusable: true`                                                | Read the component's source; `@decky/ui` does not declare it                                                              |
 | The window's history is `Router.WindowStore.GamepadUIMainWindowInstance.m_history`         | Listed the object's keys. It has react-router's `listen`                                                                  |
+
+## Other facts about Steam and Decky
+
+| Fact                                                                                           | How it was found                                                                                         |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A shortcut's program and options are in `strShortcutExe` and `strShortcutLaunchOptions`        | Read the answer of `SteamClient.Apps.RegisterForAppDetails` for the test shortcut                        |
+| Steam saves the console, including debug lines, to `logs/webhelper_js.txt`                     | Printed a marker and searched the log folder                                                             |
+| Decky prints the arguments of every backend call to the console                                | `frontend/src/wsrouter.ts`. With a marker as the API key, the key was in none of Steam's or Decky's logs |
+| Steam's text field ignores `bIsPassword` but passes `type` to the input                        | Inspected the rendered input, then read the component's source                                           |
+| Decky's own Python has no `shlex`, but has `certifi`, `ssl`, `urllib`, `zipfile` and `hashlib` | Listed the modules inside Decky 4.0.1-pre1 for Linux                                                     |
+
+## RetroAchievements
+
+- The hash rules are written in Python in `py_modules/emu_ra/hashing.py`, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped. They were compared with `rcheevos` on 8,516 generated files for all 34 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
+- Folder names come from the ROM folders of EmuDeck and ES-DE.
+- RA answers 403 to Python's default user agent and 401 to a wrong key.
+- RA asks for `API_GetGameList` answers to be cached for long, so each system's list is kept for a week. If RA cannot be reached, an older list is used.
 
 ## Choices that are easy to undo by accident
 

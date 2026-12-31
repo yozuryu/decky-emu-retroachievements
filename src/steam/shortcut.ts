@@ -1,0 +1,20 @@
+// How Steam gives out what a non-Steam game launches. See docs/NOTES.md.
+
+const ANSWER_MS = 5_000;
+
+/** The program and the launch options of a non-Steam game, as one command. */
+export function getLaunchCommand(appId: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      registration.unregister();
+      reject(new Error("Steam did not give the shortcut's details"));
+    }, ANSWER_MS);
+
+    const registration = SteamClient.Apps.RegisterForAppDetails(appId, (details) => {
+      window.clearTimeout(timer);
+      // Steam may answer before `registration` is set.
+      queueMicrotask(() => registration.unregister());
+      resolve(`${details.strShortcutExe} ${details.strShortcutLaunchOptions}`);
+    });
+  });
+}

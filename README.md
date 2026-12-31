@@ -2,7 +2,7 @@
 
 A [Decky Loader](https://decky.xyz) plugin that brings [RetroAchievements](https://retroachievements.org) to the game pages of emulated games in Steam's Gaming Mode.
 
-**Early development.** It currently adds a placeholder panel to the Activity tab of non-Steam games. It does not show achievements yet. See [docs/SPEC.md](docs/SPEC.md) for the plan.
+**Early development.** It recognises cartridge games and shows the matching RetroAchievements game in the Activity tab: its title, system, number of achievements and points. It does not show the achievements themselves yet. Disc games, arcade games and 7z files are not recognised yet. See [docs/SPEC.md](docs/SPEC.md) for the plan.
 
 ## Requirements
 
@@ -21,9 +21,15 @@ To update, install it again from the same address.
 
 The plugin is built using Claude Code. The Decky store does not accept plugins written mostly with AI, so it is only available here.
 
+## Sign in
+
+Open the plugin in Decky's menu and enter your RetroAchievements username and web API key. The key is on retroachievements.org under Settings, then Applications. It is not your password.
+
+The key is saved on your device in a file only your user can read. The plugin sends it only to retroachievements.org.
+
 ## Development
 
-Requires Node.js 24 and pnpm 9.
+Requires Node.js 24, pnpm 9 and Python 3.11 or later.
 
 ```bash
 pnpm install
@@ -31,7 +37,7 @@ pnpm run check     # lint, type check and tests
 pnpm run package   # builds out/Emu-RetroAchievements.zip
 ```
 
-Everything that depends on Steam's private interface is in `src/steam/`. [docs/NOTES.md](docs/NOTES.md) explains how it works and what a Steam update may break.
+The interface is in `src/`, and everything in it that depends on Steam's private interface is in `src/steam/`. Reading ROMs and talking to RetroAchievements is in `py_modules/emu_ra/`. [docs/NOTES.md](docs/NOTES.md) explains how it works and what a Steam update may break.
 
 To release, set the version in `package.json` and push a matching tag, such as `v0.1.0`.
 

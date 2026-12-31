@@ -1,0 +1,88 @@
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path, PurePath
+
+from emu_ra.roms import UnsupportedFile, find_rom, open_rom
+from emu_ra.systems import SYSTEMS, candidates
+
+
+class FindRomTest(unittest.TestCase):
+    def test_finds_the_rom_in_a_launch_command(self) -> None:
+        cases = [
+            (
+                '"/home/deck/retroarch.sh" -L /cores/snes9x_libretro.so "/roms/snes/A Game (USA).sfc"',
+                "A Game",
+            ),
+            ('"/usr/bin/flatpak" run org.libretro.RetroArch "/roms/nes/Link\'s Game.nes"', "Link's Game"),
+            ("/usr/bin/emu '/roms/gb/A Game.gb' --fullscreen", "A Game"),
+            (r"/usr/bin/emu /roms/gb/A\ Game.gb", "A Game"),
+            ('/usr/bin/emu --rom="/roms/gba/A Game.gba"', "A Game"),
+            ('A=1 "/usr/bin/emu" --config /etc/first.bin /roms/n64/Second.Z64', "Second"),
+        ]
+        for command, name in cases:
+            with self.subTest(command):
+                rom = find_rom(command)
+                self.assertIsNotNone(rom)
+                self.assertTrue(rom and rom.name.startswith(name))
+
+    def test_ignores_commands_without_a_rom(self) -> None:
+        for command in (
+            "",
+            '"/System/Applications/Calculator.app"',
+            "/usr/bin/firefox https://a.b/c.html",
+            '/x "',
+            "/a/b.nes",
+        ):
+            with self.subTest(command):
+                self.assertIsNone(find_rom(command))
+
+    def test_prefers_a_file_that_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            rom = Path(folder, "real.nes")
+            rom.touch()
+            self.assertEqual(find_rom(f'/emu "{rom}" --save /gone/other.bin'), rom)
+
+
+class CandidatesTest(unittest.TestCase):
+    def test_uses_the_folder_and_the_extension(self) -> None:
+        cases = [
+            ("/roms/snes", "sfc", ["SNES"]),
+            ("/downloads", "sfc", ["SNES"]),
+            ("/roms/Genesis/Hacks", "bin", ["Mega Drive"]),
+            ("/roms/sega32x", "md", ["32X", "Mega Drive"]),
+            ("/roms/gb", "gb", ["Game Boy", "Game Boy Color"]),
+            ("/roms/gbc", "gbc", ["Game Boy Color", "Game Boy"]),
+            ("/roms/psx", "bin", []),
+            ("/roms/genesis", "iso", []),
+        ]
+        for folder, extension, expected in cases:
+            with self.subTest(folder=folder, extension=extension):
+                self.assertEqual([system.name for system in candidates(PurePath(folder), extension)], expected)
+
+    def test_no_two_systems_claim_the_same_thing(self) -> None:
+        for claims in (
+            [s.id for s in SYSTEMS],
+            [folder for s in SYSTEMS for folder in s.folders],
+            [extension for s in SYSTEMS for extension in s.extensions],
+        ):
+            self.assertEqual(len(claims), len(set(claims)))
+
+
+class OpenRomTest(unittest.TestCase):
+    def zip(self, **files: bytes) -> Path:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name, "game.ZIP")
+        with zipfile.ZipFile(path, "w") as archive:
+            for name, data in files.items():
+                archive.writestr(name.replace("__", "."), data)
+        return path
+
+    def test_reads_the_game_inside_a_zip(self) -> None:
+        with open_rom(self.zip(readme__txt=b"x" * 99, game__SFC=b"game", patch__bin=b"p")) as (file, extension):
+            self.assertEqual((file.read(), extension), (b"game", "sfc"))
+
+    def test_refuses_a_zip_without_a_game(self) -> None:
+        with self.assertRaises(UnsupportedFile), open_rom(self.zip(disc__iso=b"x")):
+            pass

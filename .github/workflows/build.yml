@@ -20,6 +20,8 @@ jobs:
           node-version: 24
       - run: npm install --global pnpm@9
       - run: pnpm install --frozen-lockfile
+      - run: pipx run ruff==0.16.6 check .
+      - run: pipx run ruff==0.16.6 format --check .
       - run: pnpm run check
       - run: pnpm run package
       - uses: actions/upload-artifact@v7

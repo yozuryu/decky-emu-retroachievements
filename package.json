@@ -17,7 +17,8 @@
     "lint": "biome check",
     "format": "biome check --write",
     "test": "vitest run",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
+    "test:backend": "python3 -m unittest discover -t . -s tests/backend",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:backend",
     "package": "./scripts/package.sh"
   },
   "devDependencies": {

@@ -8,6 +8,7 @@ name=$(node -p 'JSON.parse(fs.readFileSync("plugin.json", "utf8")).name')
 pnpm run build
 rm -rf out
 mkdir -p "out/$name"
-cp -R dist main.py plugin.json package.json LICENSE README.md "out/$name/"
+cp -R dist main.py py_modules plugin.json package.json LICENSE README.md "out/$name/"
+find "out/$name" -name __pycache__ -prune -exec rm -r {} +
 (cd out && zip -qr "$name.zip" "$name")
 echo "out/$name.zip"
