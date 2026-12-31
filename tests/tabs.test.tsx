@@ -24,6 +24,7 @@ vi.mock("@decky/api", () => ({
     },
 }));
 vi.mock("@decky/ui", () => ({
+  findVar: () => undefined,
   Focusable: ({ children, onActivate, onGamepadFocus, className }: Record<string, never>) => (
     // biome-ignore lint/a11y: a stand-in
     <div className={className} onClick={onActivate} onMouseOver={onGamepadFocus}>
@@ -50,7 +51,6 @@ const achievement = (id: number, more: Partial<Achievement> = {}): Achievement =
   title: `Title ${id}`,
   description: `Description ${id}`,
   points: 10,
-  type: null,
   badge: `https://media/${id}.png`,
   lockedBadge: `https://media/${id}_lock.png`,
   rate: 50,
@@ -81,12 +81,12 @@ const details = (): Details => ({
         achievements: [
           achievement(1, { unlocked: NOON }),
           achievement(2, { unlocked: NOON + DAY, hardcore: true }),
-          achievement(3, { type: "missable", points: 1 }),
+          achievement(3, { points: 1 }),
         ],
       },
     ],
   },
-  friends: { total: 0, friends: [] },
+  friends: { followed: [], total: 0, friends: [] },
   community: { comments: [], totalComments: 0, latestMasters: [], highScores: [], leaderboards: [] },
   times: { beat: 3600, master: null },
 });
@@ -192,6 +192,7 @@ test("the other tabs stay as Steam made them when there is no matching game", as
 test("Activity lists unlocks by day and player, newest first", async () => {
   const all = details();
   all.friends = {
+    followed: ["Friend"],
     total: 1,
     friends: [
       { username: "Friend", sets: [{ id: 7, name: null, achievements: [achievement(3, { unlocked: NOON + 60 })] }] },
@@ -252,19 +253,24 @@ test("asks for nothing when the player moves on at once", async () => {
 test("Your Stuff shows progress and opens Steam's page", async () => {
   const steamPage = { open: vi.fn(), disconnect() {} };
   const all = details();
-  all.friends = { total: 1, friends: [{ username: "Friend", sets: [] }] };
+  all.friends = { followed: ["Friend", "Other"], total: 1, friends: [{ username: "Friend", sets: [] }] };
   answerWith(all);
   await open(<YourStuffTab {...shortcut} page={steamPage} />);
   expect(text()).toContain("You've unlocked 2/3 (67%)");
-  expect(text()).toContain("1 unlocked in hardcore · 20 of 21 points · 1.5 hours played");
+  expect(text()).toContain("20 of 21 points · 1.5 hours played");
   expect(text()).toContain("Title 2"); // the latest unlock is open
-  expect(text()).toContain("50.0% of players have this achievement · 25.0% in hardcore");
+  expect(text()).toContain("25.0% of players have this achievement"); // in hardcore, as it was unlocked
   expect(text()).toContain("Title 2HARDCORE");
   const marked = page.querySelectorAll("img.emu-ra-hardcore");
   expect([...marked].map((icon) => icon.getAttribute("src"))).toEqual(["https://media/2.png"]);
   expect(text()).not.toContain("Title 3");
   await press("View All Achievements");
-  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, all.progress.sets, all.friends.friends);
+  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, {
+    sets: all.progress.sets,
+    followed: ["Friend", "Other"],
+    friends: all.friends.friends,
+    loadPlayer: expect.any(Function),
+  });
 });
 
 test("Your Stuff opens the badge that has focus", async () => {
@@ -272,7 +278,7 @@ test("Your Stuff opens the badge that has focus", async () => {
   const locked = page.querySelector(".emu-ra-locked .emu-ra-badge") as HTMLElement;
   await act(async () => locked.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
   expect(text()).toContain("Title 3");
-  expect(text()).toContain("1 point · Missable");
+  expect(text()).toContain("50.0% of players have this achievement");
   expect(page.querySelector("button")).toBeNull();
 });
 

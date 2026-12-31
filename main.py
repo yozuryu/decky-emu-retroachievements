@@ -1,5 +1,6 @@
 import asyncio
 import ssl
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -57,12 +58,19 @@ class Plugin:
 
     async def load_details(self, part: str, system_id: int, game_id: int) -> dict[str, Any]:
         """Recent details from RA: {"data": ...} or {"error": ...}."""
+        return await self._ask(f"{part} of game {game_id}", self._details.load, part, system_id, game_id)
+
+    async def load_player(self, system_id: int, game_id: int, username: str) -> dict[str, Any]:
+        """What another player unlocked in a game: {"data": ...} or {"error": ...}."""
+        return await self._ask(f"a player of game {game_id}", self._details.player, system_id, game_id, username)
+
+    async def _ask(self, what: str, load: Callable[..., Any], *arguments: str | int) -> dict[str, Any]:
         try:
-            return {"data": await asyncio.to_thread(self._details.load, part, system_id, game_id)}
+            return {"data": await asyncio.to_thread(load, *arguments)}
         except KeyRejected:
             return {"error": "key-rejected"}
         except RaError as error:
-            decky.logger.warning("Could not load %s of game %s: %s", part, game_id, error)
+            decky.logger.warning("Could not load %s: %s", what, error)
             return {"error": "no-answer"}
 
     async def log_warning(self, message: str) -> None:

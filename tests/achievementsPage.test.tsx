@@ -1,3 +1,4 @@
+import { QueryClient, QueryObserver } from "@tanstack/query-core";
 import type { ComponentType } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -49,7 +50,6 @@ const achievement = (id: number, unlocked: number | null, hardcore = false): Ach
   title: `Title ${id}`,
   description: "",
   points: 5,
-  type: null,
   badge: BADGE,
   lockedBadge: BADGE,
   rate: 12.5,
@@ -72,13 +72,31 @@ const friends: Friend[] = [
   },
 ];
 
+const loadPlayer = vi.fn(async (_username: string): Promise<Friend["sets"]> => []);
+const content = { sets, followed: ["Friend", "Other"], friends, loadPlayer };
+
 const report = vi.fn();
-let cache: Map<string, { data: unknown; updatedAt: number }>;
+let cache: QueryClient;
 let urls: AssetUrls;
 let page: AchievementsPage | null;
 
-const entry = (...key: unknown[]) => cache.get(JSON.stringify(key))?.data;
-const cached = (...key: unknown[]) => cache.get(JSON.stringify(["achievements", 1, ...key]));
+const entry = (...key: unknown[]) => cache.getQueryData<unknown>(key);
+const cached = (...key: unknown[]) => entry("achievements", 1, ...key);
+const followed = () => entry("FriendsGameplayInfo", "765", 1, true) as { played_ever: { steamid: string }[] };
+const accountOf = (steamId: string) => BigInt(steamId) - 76561197960265728n;
+
+/** What Steam's page does to show an entry: it asks Valve, and passes along what saves the answer on disk. */
+const askValve = vi.fn(async () => "Valve");
+const askDisk = vi.fn(async () => "disk");
+const show = (...key: unknown[]) =>
+  new QueryObserver(cache, {
+    queryKey: ["achievements", 1, ...key],
+    queryFn: askValve,
+    persister: askDisk,
+    meta: { steamQueryPersist: { area: "achievements" } },
+    staleTime: 600_000,
+    retryDelay: 1,
+  });
 
 /** The style the plugin adds while Steam shows an address. */
 function styleAt(path: string): string {
@@ -86,8 +104,9 @@ function styleAt(path: string): string {
   const place = document.createElement("div");
   const root = createRoot(place);
   flushSync(() => root.render([...steam.components].map(([name, Style]) => <Style key={name} />)));
+  flushSync(() => {}); // runs the effects
   const style = place.textContent ?? "";
-  root.unmount();
+  flushSync(() => root.unmount());
   return style;
 }
 /** Which of the icons Steam got are marked by the style for an address. */
@@ -105,19 +124,12 @@ beforeEach(() => {
   vi.spyOn(console, "debug").mockImplementation(() => {});
   report.mockReset();
   steam.navigate = vi.fn();
-  cache = new Map();
+  cache = new QueryClient();
+  loadPlayer.mockReset();
+  askValve.mockClear();
+  askDisk.mockClear();
   urls = new AssetUrls();
-  const queryClient = {
-    getQueryCache() {},
-    setQueryDefaults: vi.fn(),
-    setQueryData: (key: unknown[], data: unknown, { updatedAt }: { updatedAt: number }) =>
-      cache.set(JSON.stringify(key), { data, updatedAt }),
-    removeQueries({ queryKey }: { queryKey: unknown[] }) {
-      const start = JSON.stringify(queryKey).slice(0, -1);
-      for (const key of cache.keys()) if (key.startsWith(start)) cache.delete(key);
-    },
-  };
-  steam.variables = [null, () => {}, queryClient, urls];
+  steam.variables = [null, () => {}, cache, urls];
   page = connectAchievementsPage(report);
 });
 
@@ -127,44 +139,101 @@ afterEach(() => {
 });
 
 test("gives Steam every set and opens its page", () => {
-  page?.open(1, sets, []);
-  expect(cached("schema_v2")?.data).toMatchObject({
+  page?.open(1, { ...content, followed: [], friends: [] });
+  expect(cached("schema_v2")).toMatchObject({
     appid: 1,
     groups: [
       { id: 0, achievements: [{ internal_key: 1, groupid: 0 }, { internal_key: 2 }] },
       { id: 1, name: "Bonus", achievements: [{ internal_key: 3, groupid: 1, icon_unachieved: BADGE }] },
     ],
   });
-  expect(cached("globalpercentages")?.data).toEqual({ percentages: { 1: 12.5, 2: 12.5, 3: 12.5 } });
-  expect(cached("user_achievements", "765")?.data).toMatchObject({
+  expect(cached("user_achievements", "765")).toMatchObject({
     steamid: "765",
     achievements: { 1: { unlocked: true, unlock_time: 1000 }, 3: { unlock_time: 2000 } },
     groups: { 0: { completed_achievements: 1, is_completed: false }, 1: { is_completed: true } },
   });
   // Otherwise Steam would replace it with Valve's answer.
-  expect(cached("schema_v2")?.updatedAt).toBeGreaterThan(Date.now() + 24 * 60 * 60 * 1000);
+  expect(cache.getQueryState(["achievements", 1, "schema_v2"])?.dataUpdatedAt).toBeGreaterThan(
+    Date.now() + 24 * 60 * 60 * 1000,
+  );
   expect(steam.navigate).toHaveBeenCalledExactlyOnceWith("/library/app/1/achievements/my/individual");
 });
 
 test("gives Steam the players to compare with", () => {
-  page?.open(1, sets, friends);
-  const { played_ever } = entry("FriendsGameplayInfo", "765", 1, true) as { played_ever: { steamid: string }[] };
-  expect(played_ever).toHaveLength(1);
+  page?.open(1, content);
+  const { played_ever } = followed();
+  expect(played_ever).toHaveLength(2);
   const [{ steamid }] = played_ever;
   expect(entry("PlayerLinkDetails", steamid)).toMatchObject({ public_data: { steamid, persona_name: "Friend" } });
-  expect(cached("user_achievements", steamid)?.data).toMatchObject({
+  expect(cached("user_achievements", steamid)).toMatchObject({
     achievements: { 1: { unlock_time: 500 }, 2: { unlock_time: 600 } },
     groups: { 0: { is_completed: true }, 1: { completed_achievements: 0, is_completed: false } },
   });
 
-  page?.open(1, sets, friends); // the same player keeps the same number
-  expect(entry("FriendsGameplayInfo", "765", 1, true)).toMatchObject({ played_ever: [{ steamid }] });
+  page?.open(1, content); // the same player keeps the same number
+  expect(entry("FriendsGameplayInfo", "765", 1, true)).toMatchObject({ played_ever });
+});
+
+test("asks for a player's progress only once the user picks them", async () => {
+  page?.open(1, content);
+  const other = followed().played_ever[1].steamid;
+  expect(loadPlayer).not.toHaveBeenCalled();
+
+  loadPlayer.mockResolvedValue([{ id: 8, name: "Bonus", achievements: [achievement(3, 900, true)] }]);
+  const stop = show("user_achievements", other).subscribe(() => {});
+  await vi.waitFor(() => expect(cached("user_achievements", other)).toBeDefined());
+  expect(cached("user_achievements", other)).toMatchObject({
+    steamid: other,
+    achievements: { 3: { unlock_time: 900 } },
+    groups: { 0: { completed_achievements: 0 }, 1: { is_completed: true } },
+  });
+  expect(loadPlayer).toHaveBeenCalledExactlyOnceWith("Other");
+  expect(marked(`/library/app/1/achievements/friend/${accountOf(other)}/individual`)).toEqual([3]);
+  stop();
+});
+
+test("shows nothing for a player RetroAchievements does not answer about", async () => {
+  page?.open(1, content);
+  const other = followed().played_ever[1].steamid;
+  loadPlayer.mockRejectedValue(new Error("no-answer"));
+  const observer = show("user_achievements", other);
+  const stop = observer.subscribe(() => {});
+  await vi.waitFor(() => expect(observer.getCurrentResult().isError).toBe(true));
+  expect(observer.getCurrentResult().data).toBeUndefined();
+  expect(loadPlayer).toHaveBeenCalledOnce();
+  stop();
+});
+
+test("neither Valve nor Steam's disk is involved in our entries", async () => {
+  page?.open(1, content);
+  const keys = [["schema_v2"], ["globalpercentages"], ["user_achievements", "765"]];
+  for (const { steamid } of followed().played_ever) keys.push(["user_achievements", steamid]);
+  const stops = keys.map((key) => show(...key).subscribe(() => {}));
+  await vi.waitFor(() => expect(loadPlayer).toHaveBeenCalledOnce());
+  page?.open(1, content); // now that Steam's page has set its options
+  for (const key of keys) {
+    const query = cache.getQueryCache().find({ queryKey: ["achievements", 1, ...key] });
+    expect(query?.meta).toBeUndefined();
+    expect(query?.gcTime).toBe(Number.POSITIVE_INFINITY);
+  }
+  expect(askValve).not.toHaveBeenCalled();
+  expect(askDisk).not.toHaveBeenCalled();
+  for (const stop of stops) stop();
+});
+
+test("shows the hardcore percentage for what was unlocked in hardcore", () => {
+  page?.open(1, content);
+  expect(cached("globalpercentages")).toEqual({ percentages: { 1: 10, 2: 12.5, 3: 12.5 } });
+  const { played_ever } = followed();
+  const accountId = accountOf(played_ever[0].steamid);
+  styleAt(`/library/app/1/achievements/friend/${accountId}/individual`);
+  expect(cached("globalpercentages")).toEqual({ percentages: { 1: 12.5, 2: 10, 3: 12.5 } });
 });
 
 test("marks what the player on the page unlocked in hardcore", () => {
-  page?.open(1, sets, friends);
-  const { played_ever } = entry("FriendsGameplayInfo", "765", 1, true) as { played_ever: { steamid: string }[] };
-  const accountId = BigInt(played_ever[0].steamid) - 76561197960265728n;
+  page?.open(1, content);
+  const { played_ever } = followed();
+  const accountId = accountOf(played_ever[0].steamid);
   expect(marked("/library/app/1/achievements/my/individual")).toEqual([1]);
   expect(marked(`/library/app/1/achievements/friend/${accountId}/individual`)).toEqual([2]);
   expect(styleAt("/library/app/1/achievements/my/individual")).toContain("UserPic/Friend.png");
@@ -179,13 +248,27 @@ test("lets our icons through and leaves Steam's alone", () => {
 
 test("leaves nothing behind", () => {
   const original = AssetUrls.prototype.BuildCachedAchievementIconURL;
-  page?.open(1, sets, friends);
+  page?.open(1, content);
   page?.disconnect();
   page = null;
-  expect(cache.size).toBe(0);
+  expect(cache.getQueryCache().getAll()).toEqual([]);
   expect(steam.components.size).toBe(0);
   expect(original).not.toBe(AssetUrls.prototype.BuildCachedAchievementIconURL);
   expect(urls.BuildCachedAchievementIconURL(1, BADGE)).not.toBe(BADGE);
+});
+
+test("leaves nothing behind when a player's progress arrives late", async () => {
+  page?.open(1, content);
+  let answer = (_sets: Friend["sets"]) => {};
+  loadPlayer.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const stop = show("user_achievements", followed().played_ever[1].steamid).subscribe(() => {});
+  await vi.waitFor(() => expect(loadPlayer).toHaveBeenCalledOnce());
+  stop();
+  page?.disconnect();
+  page = null;
+  answer([]);
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(cache.getQueryCache().getAll()).toEqual([]);
 });
 
 test("reports once and is absent when Steam has changed", () => {
@@ -196,7 +279,7 @@ test("reports once and is absent when Steam has changed", () => {
 
 test("reports a problem while opening instead of failing", () => {
   vi.stubGlobal("App", undefined);
-  page?.open(1, sets, friends);
+  page?.open(1, content);
   expect(report).toHaveBeenCalledOnce();
   expect(steam.navigate).not.toHaveBeenCalled();
 });

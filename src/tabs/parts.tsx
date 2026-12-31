@@ -2,6 +2,7 @@
 import { DialogButton, Focusable } from "@decky/ui";
 import type { ComponentProps, ReactNode } from "react";
 import type { Achievement } from "../backend";
+import { isHardcore } from "../hardcore";
 import { styles } from "./styles";
 
 /** Steam's Focusable accepts `focusable`, but @decky/ui does not declare it. For content that can only be read. */
@@ -53,5 +54,3 @@ export const Title = ({ achievement, className }: { achievement: Achievement; cl
     {isHardcore(achievement) && <div className="emu-ra-label-hardcore">HARDCORE</div>}
   </div>
 );
-
-const isHardcore = ({ unlocked, hardcore }: Achievement) => Boolean(unlocked) && hardcore;

@@ -1,17 +1,30 @@
 // Shows RetroAchievements data in Steam's own achievements page. docs/NOTES.md records how this was found.
 import { routerHook } from "@decky/api";
 import { callOriginal, findVar, Navigation, type Patch, replacePatch } from "@decky/ui";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { Achievement, AchievementSet, Friend } from "../backend";
-import { hardcoreFrame, hardcoreLabel } from "../hardcoreStyle";
+import { count } from "../format";
+import { hardcoreFrame, hardcoreLabel, isHardcore, shownRate } from "../hardcore";
 import type { ReportProblem } from "./gamePage";
 import { mainWindowHistory } from "./history";
 
 /** Steam's page reads its data from this cache (TanStack Query) and asks Valve only for what is missing or old. */
 interface QueryCache {
+  getQueryCache(): { build(client: QueryCache, options: QueryOptions & { queryKey: unknown[] }): Query };
   setQueryData(key: unknown[], data: unknown, options: { updatedAt: number }): void;
-  setQueryDefaults(key: unknown[], options: { gcTime?: number }): void;
   removeQueries(filter: { queryKey: unknown[] }): void;
+}
+
+interface QueryOptions {
+  gcTime?: number;
+  queryFn?: () => Promise<unknown>;
+  retry?: boolean;
+  persister?: undefined;
+  meta?: undefined;
+}
+
+interface Query {
+  setOptions(options?: QueryOptions): void;
 }
 
 interface AssetUrls {
@@ -20,7 +33,7 @@ interface AssetUrls {
 
 declare const App: { m_CurrentUser: { strSteamID: string } };
 
-const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const AHEAD_MS = 14 * 24 * 60 * 60 * 1000; // timers cannot be longer than 24 days
 const PAGE = /^\/library\/app\/(\d+)\/achievements\/(?:my|friend\/(\d+))\//;
 const STYLE = "EmuRetroAchievementsStyle";
 
@@ -35,6 +48,7 @@ const STEAM_DEFAULT_AVATAR = "fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb";
 const AVATAR = "#emu-ra-player,";
 const HARDCORE = "#emu-ra-hardcore,";
 const ME = "me";
+const FRIENDS_COUNT = 'a[href*="/friendsthatplay/"]';
 /** In a row of the list: what holds the icon and then the texts, of which the first is the title. */
 const ROW = "[data-tableindex] > div > div:first-child";
 
@@ -44,37 +58,47 @@ const has = (value: unknown, ...methods: string[]): boolean =>
 const watchPath = (onChange: () => void) => mainWindowHistory()?.listen(onChange) ?? (() => {});
 const currentPath = () => mainWindowHistory()?.location.pathname ?? "";
 
+/** What the page shows about one game. */
+export interface PageContent {
+  sets: AchievementSet[];
+  /** The players to compare with. */
+  followed: string[];
+  /** Those whose progress is already known. */
+  friends: Friend[];
+  /** Asked for the others, once the user picks them. */
+  loadPlayer(username: string): Promise<AchievementSet[]>;
+}
+
 export interface AchievementsPage {
-  open(appId: number, sets: AchievementSet[], friends: Friend[]): void;
+  open(appId: number, content: PageContent): void;
   disconnect(): void;
 }
 
 /** Null, with one warning, if Steam's page cannot be used. */
 export function connectAchievementsPage(report: ReportProblem): AchievementsPage | null {
-  const cache: QueryCache | undefined = findVar((value) =>
-    has(value, "getQueryCache", "setQueryData", "setQueryDefaults"),
-  );
+  const cache: QueryCache | undefined = findVar((value) => has(value, "getQueryCache", "setQueryData"));
   const urls: AssetUrls | undefined = findVar((value) => has(value, "BuildCachedAchievementIconURL"));
   if (!cache || !urls) {
     report("Could not find what Steam's achievements page is built from.");
     return null;
   }
 
-  const filledApps = new Set<number>();
+  /** The achievements of each player by set, for each filled app. The player's name here is their number, or ME. */
+  const filled = new Map<number, Pick<PageContent, "sets" | "followed"> & { players: Map<string, AchievementSet[]> }>();
   const accountIds = new Map<string, number>();
   // Steam puts its own address before every icon. Ours already have a full one.
   const patch: Patch = replacePatch(Object.getPrototypeOf(urls), "BuildCachedAchievementIconURL", ([, icon]) =>
     icon.startsWith("https://") ? icon : callOriginal,
   );
 
-  function accountIdOf({ username }: Friend): number {
+  function accountIdOf(username: string): number {
     const accountId = accountIds.get(username) ?? FIRST_ACCOUNT_ID + accountIds.size;
     accountIds.set(username, accountId);
     return accountId;
   }
 
   /** Marks what the player on the page unlocked in hardcore mode, and gives everyone their own picture. */
-  function styleFor(player: string): string {
+  function styleFor(player: string, followed: number): string {
     const avatars = [...accountIds].map(([username, accountId]) => {
       const picture = `https://media.retroachievements.org/UserPic/${encodeURIComponent(username)}.png`;
       return `img[src*="${AVATAR}${accountId},"] { content: url("${picture}"); }`;
@@ -83,6 +107,11 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     return [
       `${icon} { ${hardcoreFrame} }`,
       `${ROW} > div:first-child:has(${icon}) + div > div:first-child::after { content: "HARDCORE"; ${hardcoreLabel} }`,
+      // Steam calls everyone in the list a friend who plays the game.
+      `${FRIENDS_COUNT} { pointer-events: none; }`,
+      `${FRIENDS_COUNT}, ${FRIENDS_COUNT} > span { font-size: 0; }`,
+      `${FRIENDS_COUNT} > span::after { content: "${count(followed, "player")}"; font-size: 13px; }`,
+      `${FRIENDS_COUNT}::after { content: " you follow"; font-size: 13px; white-space: pre; }`,
       ...avatars,
     ].join("\n");
   }
@@ -91,24 +120,38 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
   routerHook.addGlobalComponent(STYLE, () => {
     const path = useSyncExternalStore(watchPath, currentPath);
     const [, appId, friend = ME] = PAGE.exec(path) ?? [];
-    return filledApps.has(Number(appId)) ? <style>{styleFor(friend)}</style> : null;
+    const app = filled.get(Number(appId));
+    useEffect(() => {
+      if (app) putPercentages(Number(appId), friend);
+    }, [app, appId, friend]);
+    return app ? <style>{styleFor(friend, app.followed.length)}</style> : null;
   });
 
-  function fill(appId: number, sets: AchievementSet[], friends: Friend[]) {
-    const steamId = App.m_CurrentUser.strSteamID;
-    const all = sets.flatMap((set) => set.achievements);
-    const players = friends.map((friend) => ({ ...friend, accountId: accountIdOf(friend) }));
-    const owners = hardcoreOwners([
-      { sets, name: ME },
-      ...players.map(({ sets, accountId }) => ({ sets, name: accountId })),
-    ]);
-    // From the future, so Steam does not replace it with Valve's empty answer for a non-Steam game.
-    const options = { updatedAt: Date.now() + YEAR_MS };
-    const put = (name: string[], data: object) => cache?.setQueryData(["achievements", appId, ...name], data, options);
-    // Steam forgets what it does not show after five minutes, such as a friend who is not compared yet.
-    cache?.setQueryDefaults(["achievements", appId], { gcTime: Number.POSITIVE_INFINITY });
+  /**
+   * Makes an entry ours. Steam's page sets the options of each entry it shows. They would make Steam save the entry on
+   * disk, forget it after five minutes, and ask Valve for one that is missing. `load` is asked instead of Valve, and
+   * only once, as RetroAchievements limits requests.
+   */
+  function hold(key: unknown[], load?: () => Promise<unknown>) {
+    const ours: QueryOptions = { gcTime: Number.POSITIVE_INFINITY, persister: undefined, meta: undefined };
+    if (load) Object.assign(ours, { queryFn: load, retry: false });
+    const query = cache?.getQueryCache().build(cache, { ...ours, queryKey: key });
+    if (!query) return;
+    const { setOptions } = Object.getPrototypeOf(query) as Query;
+    query.setOptions = (options) => setOptions.call(query, { ...options, ...ours });
+    query.setOptions();
+  }
 
-    put(["schema_v2"], {
+  function put(key: unknown[], data: object) {
+    hold(key);
+    // From the future, so Steam does not replace it with Valve's empty answer for a non-Steam game.
+    cache?.setQueryData(key, data, { updatedAt: Date.now() + AHEAD_MS });
+  }
+
+  function putSets(appId: number) {
+    const { sets, players } = filled.get(appId) ?? { sets: [], players: new Map() };
+    const owners = hardcoreOwners(players);
+    put(["achievements", appId, "schema_v2"], {
       appid: appId,
       language: "english",
       schema_hash: 1,
@@ -134,48 +177,64 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
         })),
       })),
     });
-    put(["globalpercentages"], { percentages: Object.fromEntries(all.map((item) => [item.id, item.rate])) });
-    const putPlayer = (id: string, unlockedSets: AchievementSet[]) => {
-      const unlocked = unlockedSets.map((set) => set.achievements.filter((item) => item.unlocked));
-      put(["user_achievements", id], {
-        appid: appId,
-        steamid: id,
-        schema_hash: 1,
-        achievements: Object.fromEntries(
-          unlocked
-            .flat()
-            .map((item) => [item.id, { internal_key: item.id, unlocked: true, unlock_time: item.unlocked }]),
-        ),
-        groups: Object.fromEntries(
-          sets.map(({ id: setId, achievements }, index) => {
-            const total = unlocked[unlockedSets.findIndex((set) => set.id === setId)]?.length ?? 0;
-            const group = { groupid: index, is_achievable: true, completed_achievements: total };
-            return [index, { ...group, is_completed: total > 0 && total === achievements.length }];
-          }),
-        ),
-      });
-    };
-    putPlayer(steamId, sets);
-    for (const player of players) putPlayer(steamIdOf(player.accountId), player.sets);
+  }
 
-    for (const { username, accountId } of players) {
-      const publicData = {
-        steamid: steamIdOf(accountId),
-        persona_name: username,
-        sha_digest_avatar: `${STEAM_DEFAULT_AVATAR}.jpg${AVATAR}${accountId},`,
-      };
-      cache?.setQueryData(["PlayerLinkDetails", publicData.steamid], { public_data: publicData }, options);
+  /** Steam has one percentage for each achievement, so it is the one that fits the player whose page is open. */
+  function putPercentages(appId: number, player: string) {
+    const { sets = [], players } = filled.get(appId) ?? {};
+    const rates = new Map(sets.flatMap((set) => set.achievements).map((item) => [item.id, item.rate]));
+    for (const item of players?.get(player)?.flatMap((set) => set.achievements) ?? []) {
+      rates.set(item.id, shownRate(item));
     }
-    const playedEver = players.map(({ accountId }) => ({ steamid: steamIdOf(accountId) }));
-    const friendsWhoPlay = { your_info: { steamid: steamId, owned: true }, played_ever: playedEver };
-    cache?.setQueryData(["FriendsGameplayInfo", steamId, appId, true], friendsWhoPlay, options);
-    filledApps.add(appId);
+    put(["achievements", appId, "globalpercentages"], { percentages: Object.fromEntries(rates) });
+  }
+
+  function fill(appId: number, { sets, followed, friends, loadPlayer }: PageContent) {
+    const ownId = App.m_CurrentUser.strSteamID;
+    // Players who were loaded earlier are still in Steam's cache, so they stay here too.
+    const players = filled.get(appId)?.players ?? new Map<string, AchievementSet[]>();
+    filled.set(appId, { sets, followed, players });
+    players.set(ME, sets);
+
+    const known = new Map(friends.map((friend) => [friend.username, friend.sets]));
+    const followedIds = followed.map((username) => {
+      const accountId = accountIdOf(username);
+      const steamId = steamIdOf(accountId);
+      const avatar = `${STEAM_DEFAULT_AVATAR}.jpg${AVATAR}${accountId},`;
+      const publicData = { steamid: steamId, persona_name: username, sha_digest_avatar: avatar };
+      put(["PlayerLinkDetails", steamId], { public_data: publicData });
+
+      const key = ["achievements", appId, "user_achievements", steamId];
+      const unlocked = known.get(username);
+      if (unlocked) {
+        players.set(String(accountId), unlocked);
+        put(key, userAchievements(appId, steamId, sets, unlocked));
+      } else {
+        hold(key, async () => {
+          const loaded = await loadPlayer(username);
+          if (!filled.has(appId)) throw new Error("The plugin was unloaded.");
+          players.set(String(accountId), loaded);
+          putSets(appId);
+          const [, , shown = ME] = PAGE.exec(currentPath()) ?? [];
+          putPercentages(appId, shown);
+          return userAchievements(appId, steamId, sets, loaded);
+        });
+      }
+      return steamId;
+    });
+    put(["FriendsGameplayInfo", ownId, appId, true], {
+      your_info: { steamid: ownId, owned: true },
+      played_ever: followedIds.map((steamid) => ({ steamid })),
+    });
+    put(["achievements", appId, "user_achievements", ownId], userAchievements(appId, ownId, sets, sets));
+    putSets(appId);
+    putPercentages(appId, ME);
   }
 
   return {
-    open(appId, sets, friends) {
+    open(appId, content) {
       try {
-        fill(appId, sets, friends);
+        fill(appId, content);
         Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
       } catch (error) {
         report("Could not open the achievements page.", error);
@@ -184,22 +243,42 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     disconnect() {
       patch.unpatch();
       routerHook.removeGlobalComponent(STYLE);
-      for (const appId of filledApps) {
-        cache.setQueryDefaults(["achievements", appId], {});
+      for (const appId of filled.keys()) {
         cache.removeQueries({ queryKey: ["achievements", appId] });
         cache.removeQueries({ queryKey: ["FriendsGameplayInfo", App.m_CurrentUser.strSteamID, appId] });
       }
+      filled.clear();
       for (const id of accountIds.values()) cache.removeQueries({ queryKey: ["PlayerLinkDetails", steamIdOf(id)] });
     },
   };
 }
 
+/** What a player unlocked, the way Steam keeps it. */
+function userAchievements(appId: number, steamId: string, sets: AchievementSet[], playerSets: AchievementSet[]) {
+  const unlocked = playerSets.map((set) => set.achievements.filter((item) => item.unlocked));
+  return {
+    appid: appId,
+    steamid: steamId,
+    schema_hash: 1,
+    achievements: Object.fromEntries(
+      unlocked.flat().map((item) => [item.id, { internal_key: item.id, unlocked: true, unlock_time: item.unlocked }]),
+    ),
+    groups: Object.fromEntries(
+      sets.map(({ id, achievements }, index) => {
+        const total = unlocked[playerSets.findIndex((set) => set.id === id)]?.length ?? 0;
+        const group = { groupid: index, is_achievable: true, completed_achievements: total };
+        return [index, { ...group, is_completed: total > 0 && total === achievements.length }];
+      }),
+    ),
+  };
+}
+
 /** Which players unlocked each achievement in hardcore mode. */
-function hardcoreOwners(players: { sets: AchievementSet[]; name: string | number }[]) {
-  const owners = new Map<Achievement["id"], (string | number)[]>();
-  for (const { sets, name } of players) {
-    for (const { id, unlocked, hardcore } of sets.flatMap((set) => set.achievements)) {
-      if (unlocked && hardcore) owners.set(id, [...(owners.get(id) ?? []), name]);
+function hardcoreOwners(players: Map<string, AchievementSet[]>) {
+  const owners = new Map<Achievement["id"], string[]>();
+  for (const [player, sets] of players) {
+    for (const item of sets.flatMap((set) => set.achievements)) {
+      if (isHardcore(item)) owners.set(item.id, [...(owners.get(item.id) ?? []), player]);
     }
   }
   return owners;

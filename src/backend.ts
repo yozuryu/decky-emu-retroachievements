@@ -26,7 +26,6 @@ export interface Achievement {
   title: string;
   description: string;
   points: number;
-  type: "progression" | "win_condition" | "missable" | null;
   badge: string;
   lockedBadge: string;
   /** Percentage of the game's players who have it. */
@@ -80,7 +79,13 @@ export interface Details {
     forumTopic: number | null;
     sets: AchievementSet[];
   };
-  friends: { total: number; friends: Friend[] };
+  friends: {
+    /** Everyone the user follows. */
+    followed: string[];
+    /** How many of them play the game, as far as is known, and the progress of the first few. */
+    total: number;
+    friends: Friend[];
+  };
   community: {
     comments: { username: string; text: string; time: number }[];
     totalComments: number;
@@ -109,6 +114,10 @@ interface Unprinted {
 
 const callSignIn = callable<[username: string, key: Unprinted], SignInResult>("sign_in");
 const callSavedDetails = callable<[part: string, gameId: number], unknown>("saved_details");
+const callLoadPlayer = callable<
+  [systemId: number, gameId: number, username: string],
+  { data: AchievementSet[] } | { error: ServiceProblem }
+>("load_player");
 const callLoadDetails = callable<[part: string, systemId: number, gameId: number], unknown>("load_details");
 
 export const signIn = (username: string, key: string) => callSignIn(username, { toJSON: () => key });
@@ -124,3 +133,10 @@ export const savedDetails = <Part extends keyof Details>(part: Part, game: RaGam
 /** Recent details, which may have to come from RetroAchievements. */
 export const loadDetails = <Part extends keyof Details>(part: Part, game: RaGame) =>
   callLoadDetails(part, game.systemId, game.id) as Promise<{ data: Details[Part] } | { error: ServiceProblem }>;
+
+/** What another player unlocked in a game, by set. */
+export async function loadPlayer(game: RaGame, username: string): Promise<AchievementSet[]> {
+  const answer = await callLoadPlayer(game.systemId, game.id, username);
+  if ("error" in answer) throw new Error(answer.error);
+  return answer.data;
+}

@@ -1,23 +1,32 @@
 import { Focusable } from "@decky/ui";
 import { useState } from "react";
-import type { Achievement, AchievementSet, Details } from "../backend";
-import { count, duration, number, percent } from "../format";
+import { type Achievement, type AchievementSet, type Details, loadPlayer } from "../backend";
+import { duration, number, percent } from "../format";
 import { useDetails, useGame } from "../gameData";
+import { shownRate } from "../hardcore";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
 import { Badge, Button, Section, Tab, Title } from "./parts";
 
-type OpenAll = (() => void) | undefined;
+type OpenAll = (() => void) | null;
 
 /** The player's achievements, one card for each set. */
 export function YourStuffTab({ appId, page }: ShortcutGame & { page: AchievementsPage | null }) {
   const game = useGame(appId);
   const { data: progress } = useDetails("progress", appId, game);
   const { data: friends } = useDetails("friends", appId, game);
-  if (!progress?.sets[0].achievements.length) return null;
+  if (!game || !progress?.sets[0].achievements.length) return null;
 
   const { sets } = progress;
-  const openAll = page ? () => page.open(appId, sets, friends?.friends ?? []) : undefined;
+  const openAll =
+    page &&
+    (() =>
+      page.open(appId, {
+        sets,
+        followed: friends?.followed ?? [],
+        friends: friends?.friends ?? [],
+        loadPlayer: (username) => loadPlayer(game, username),
+      }));
   return (
     <Tab before>
       <Section heading="Achievements">
@@ -92,7 +101,7 @@ function BadgeRow({ achievements, first, open }: BadgeRowProps) {
           className={achievement.id === selected ? "emu-ra-badge emu-ra-open" : "emu-ra-badge"}
           onGamepadFocus={() => select(achievement.id)}
           onActivate={open ?? (() => select(achievement.id))}
-          onOKActionDescription={open && "View All Achievements"}
+          onOKActionDescription={open ? "View All Achievements" : undefined}
         >
           <Badge achievement={achievement} />
           {achievement.id === selected && (
@@ -100,12 +109,7 @@ function BadgeRow({ achievements, first, open }: BadgeRowProps) {
               <Title achievement={achievement} className="emu-ra-badge-title" />
               <div className="emu-ra-badge-description">{achievement.description}</div>
               <div className="emu-ra-badge-rate">
-                {[
-                  `${percent(achievement.rate, 1)} of players have this achievement`,
-                  `${percent(achievement.hardcoreRate, 1)} in hardcore`,
-                  count(achievement.points, "point"),
-                  ...(!achievement.unlocked && achievement.type === "missable" ? ["Missable"] : []),
-                ].join(" · ")}
+                {percent(shownRate(achievement), 1)} of players have this achievement
               </div>
             </div>
           )}
@@ -125,9 +129,7 @@ const AWARDS = {
 function totals({ sets, playtime, award }: Details["progress"]): string {
   const points = (achievements: Achievement[]) => achievements.reduce((sum, { points }) => sum + points, 0);
   const all = sets.flatMap((set) => set.achievements);
-  const hardcore = all.filter((item) => item.unlocked && item.hardcore).length;
   return [
-    ...(hardcore ? [`${number(hardcore)} unlocked in hardcore`] : []),
     `${number(points(all.filter((item) => item.unlocked)))} of ${number(points(all))} points`,
     ...(playtime ? [`${duration(playtime)} played`] : []),
     ...(award ? [AWARDS[award]] : []),

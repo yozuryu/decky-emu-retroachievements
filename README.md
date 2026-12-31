@@ -7,11 +7,11 @@ A [Decky Loader](https://decky.xyz) plugin that brings [RetroAchievements](https
 For a game it recognises, it fills the tabs of the game page:
 
 - **Activity**: what you and the players you follow unlocked, by day.
-- **Your Stuff**: your progress, unlocked and locked achievements, with a card for each subset. A button opens the full list in Steam's own achievements page, where you can also show global stats and compare with players you follow.
+- **Your Stuff**: your progress, unlocked and locked achievements, with a card for each subset. A button opens the full list in Steam's own achievements page, where you can also show global stats and compare with anyone you follow.
 - **Community**: latest masters, high scores, leaderboards and comments.
 - **Game Info**: box art, developer, publisher, genre, release date, usual times to beat and master, and screenshots.
 
-Achievements unlocked in hardcore mode have a golden frame and the word "Hardcore".
+Achievements unlocked in hardcore mode have a golden frame and the word "Hardcore", and show the percentage of players who unlocked them in hardcore mode too.
 
 The plugin's own texts are in English only.
 

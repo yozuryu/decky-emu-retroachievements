@@ -21,7 +21,6 @@ def achievement(id: int, awarded: int, earned: str | None = None, hardcore: bool
         "Title": f"Achievement {id}",
         "Description": "Do it",
         "Points": 5,
-        "Type": None,
         "BadgeName": str(id),
         "NumAwarded": awarded,
         "NumAwardedHardcore": awarded - 1,
@@ -100,7 +99,8 @@ class DetailsTest(FakeRa):
     def test_a_game_without_achievements(self) -> None:
         self.answers[PROGRESS, "Player"] = game(GAME)
         self.assertEqual(self.load("progress")["sets"][0]["achievements"], [])
-        self.assertEqual(self.load("friends"), {"total": 0, "friends": []})
+        self.answers["API_GetUsersIFollow.php"] = {"Results": [{"User": "b"}, {"User": "A"}]}
+        self.assertEqual(self.load("friends"), {"followed": ["A", "b"], "total": 0, "friends": []})
 
     def test_recent_details_are_kept_and_old_ones_are_replaced(self) -> None:
         self.assertIsNone(self.details.saved("progress", GAME))
@@ -143,7 +143,7 @@ class DetailsTest(FakeRa):
             (PROGRESS, "Friend"): game(GAME, achievement(11, 9, "2026-02-01 00:00:00"), achievement(12, 3)),
         }
         friends = self.load("friends")
-        self.assertEqual(friends["total"], 1)
+        self.assertEqual((friends["followed"], friends["total"]), (["Elsewhere", "Friend"], 1))
         self.assertEqual(friends["friends"][0]["username"], "Friend")
         # The fake answers every set of a player with the same achievements.
         sets = [(one["name"], [item["id"] for item in one["achievements"]]) for one in friends["friends"][0]["sets"]]
@@ -152,6 +152,14 @@ class DetailsTest(FakeRa):
         self.answers[PROGRESS, "Player"] = game(4, achievement(41, 9))
         self.details.load("friends", NES, 4)
         self.assertEqual(self.requests.count("API_GetUsersIFollow.php"), 1)  # the same for every game
+
+    def test_another_player(self) -> None:
+        self.answers[PROGRESS, "Other"] = game(GAME, achievement(11, 9), achievement(12, 3, "2026-02-01 00:00:00"))
+        sets = self.details.player(NES, GAME, "Other")
+        self.assertEqual([[item["id"] for item in one["achievements"]] for one in sets], [[12], [12], [12]])
+        self.answers[PROGRESS, "Other"] = {}
+        with self.assertRaises(RaError):
+            self.details.player(NES, GAME, "Other")
 
     def test_community(self) -> None:
         board = {"ID": 5, "Title": " Speedrun", "Description": "Be fast"}

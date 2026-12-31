@@ -1,8 +1,5 @@
 // Writes numbers and dates the way Steam does, in the player's regional format.
-declare const LocalizationManager: { GetPreferredLocales?(): string[] } | undefined;
-
-const locales = () =>
-  typeof LocalizationManager === "undefined" ? undefined : LocalizationManager.GetPreferredLocales?.();
+import { steamLocales as locales } from "./steam/locale";
 
 const write = (time: number, options: Intl.DateTimeFormatOptions) =>
   new Date(time * 1000).toLocaleDateString(locales(), options);

@@ -1,7 +1,7 @@
 """What RetroAchievements knows about one game, in the parts the game page shows.
 
 progress    the game, its achievements, and which of them the player has
-friends     players the player follows who play the game too
+friends     players the player follows, and the progress of those who play the game too
 community   comments, best players and leaderboards
 times       how long the game usually takes
 
@@ -10,8 +10,8 @@ Every answer is kept on disk, so a page can show the last known details at once.
 
 import shutil
 import time
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
@@ -59,16 +59,22 @@ class Details:
             saved = self._read(part, game_id, account)
             if saved and 0 <= time.time() - saved["fetched"] < max_age:
                 return saved["data"]
-            try:
+            with _expected_answers():
                 data = fetch(account, system_id, game_id)
-            except (AttributeError, KeyError, TypeError, ValueError) as error:
-                raise RaError(f"unexpected answer ({type(error).__name__})") from None
             if self._account.load() == account:
                 with suppress(OSError):  # the details can still be shown when they cannot be kept
                     write_json(
                         self._path(part, game_id), {"username": account.username, "fetched": time.time(), "data": data}
                     )
             return data
+
+    def player(self, system_id: int, game_id: int, username: str) -> list[dict[str, Any]]:
+        """What another player unlocked, by set. Raises RaError if RA does not say."""
+        account = self._account.load()
+        if account is None:
+            raise RaError("signed out")
+        with _expected_answers():
+            return self._unlocked_sets(account, system_id, game_id, username)
 
     def forget(self) -> None:
         shutil.rmtree(self._folder, ignore_errors=True)
@@ -101,36 +107,41 @@ class Details:
             "playtime": game["UserTotalPlaytime"],
             "award": game["HighestAwardKind"],
             "forumTopic": game["ForumTopicID"],
-            "sets": [_achievement_set(game, None), *self._subsets(account, system_id, game_id, account.username)],
+            "sets": self._sets(account, system_id, game_id, account.username, game),
         }
 
-    def _subsets(self, account: Account, system_id: int, game_id: int, player: str) -> list[dict[str, Any]]:
+    def _sets(self, account: Account, system_id: int, game_id: int, player: str, game: Any) -> list[dict[str, Any]]:
+        """The game's own set, from what RA already said about the player's progress, and its subsets."""
+        subsets = self._lists.subsets(system_id, game_id, account.key)
         return [
-            _achievement_set(self._api.progress(id, player, account.key), name)
-            for id, name in self._lists.subsets(system_id, game_id, account.key)
+            _achievement_set(game, None),
+            *(_achievement_set(self._api.progress(id, player, account.key), name) for id, name in subsets),
         ]
 
+    def _unlocked_sets(self, account: Account, system_id: int, game_id: int, player: str) -> list[dict[str, Any]]:
+        game = self._api.progress(game_id, player, account.key)
+        sets = self._sets(account, system_id, game_id, player, game)
+        for one in sets:
+            one["achievements"] = [item for item in one["achievements"] if item["unlocked"]]
+        return sets
+
     def _friends(self, account: Account, system_id: int, game_id: int) -> Any:
+        followed = self._followed_players(account)
+        everyone = sorted(followed, key=str.lower)
         progress = self.load("progress", system_id, game_id)
         achievements = progress["sets"][0]["achievements"]
-        if not achievements:
-            return {"total": 0, "friends": []}
+        if not achievements or not followed:
+            return {"followed": everyone, "total": 0, "friends": []}
         # RA cannot list the followed players of one game. Nearly everyone who plays it has its most common achievement,
         # so the players who unlocked that one are compared with the followed ones.
         most_common = max(achievements, key=lambda achievement: achievement["rate"])
-        followed = self._followed_players(account)
-        if not followed:
-            return {"total": 0, "friends": []}
         unlocks = self._api.unlocks(most_common["id"], account.key)["Unlocks"]
         players = list(dict.fromkeys(unlock["User"] for unlock in unlocks if unlock["User"] in followed))
-        friends = []
-        for player in players[:MOST_FRIENDS]:
-            main = _achievement_set(self._api.progress(game_id, player, account.key), None)
-            sets = [main, *self._subsets(account, system_id, game_id, player)]
-            for one in sets:
-                one["achievements"] = [item for item in one["achievements"] if item["unlocked"]]
-            friends.append({"username": player, "sets": sets})
-        return {"total": len(players), "friends": friends}
+        friends = [
+            {"username": player, "sets": self._unlocked_sets(account, system_id, game_id, player)}
+            for player in players[:MOST_FRIENDS]
+        ]
+        return {"followed": everyone, "total": len(players), "friends": friends}
 
     def _followed_players(self, account: Account) -> set[str]:
         if self._followed:
@@ -177,6 +188,14 @@ class Details:
         }
 
 
+@contextmanager
+def _expected_answers() -> Iterator[None]:
+    try:
+        yield
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise RaError(f"unexpected answer ({type(error).__name__})") from None
+
+
 def _achievement_set(game: Any, name: str | None) -> dict[str, Any]:
     # An empty list is how PHP writes an empty object.
     achievements = game["Achievements"].values() if game["Achievements"] else []
@@ -190,7 +209,6 @@ def _achievement_set(game: Any, name: str | None) -> dict[str, Any]:
                 "title": item["Title"],
                 "description": item["Description"],
                 "points": item["Points"],
-                "type": item["Type"],
                 "badge": f"{MEDIA_URL}/Badge/{item['BadgeName']}.png",
                 "lockedBadge": f"{MEDIA_URL}/Badge/{item['BadgeName']}_lock.png",
                 "rate": min(100, 100 * item["NumAwarded"] / players),

@@ -37,7 +37,7 @@ All of this is in `src/steam/gamePage.tsx`.
 
 ## Steam's achievements page
 
-Steam's full achievements page (`/library/app/<id>/achievements/my/individual`) supports several sets in one game, which it uses for DLC. RA's subsets fit it exactly, so the plugin fills that page instead of imitating it. This is in `src/steam/achievementsPage.ts`.
+Steam's full achievements page (`/library/app/<id>/achievements/my/individual`) supports several sets in one game, which it uses for DLC. RA's subsets fit it exactly, so the plugin fills that page instead of imitating it. This is in `src/steam/achievementsPage.tsx`.
 
 The page reads from a TanStack Query cache, found with `findVar` as the object with `getQueryCache` and `setQueryData`. The plugin writes these entries just before it opens the page:
 
@@ -50,10 +50,12 @@ The page reads from a TanStack Query cache, found with `findVar` as the object w
 | `["PlayerLinkDetails", id]`                        | Name and avatar of one player                                          |
 
 - The shapes come from reading the functions that fill these entries in Steam's own script.
-- The entries are dated a year ahead. Otherwise Steam would find them old and replace them with Valve's empty answer.
+- The entries are dated 14 days ahead. Otherwise Steam would find them old and replace them with Valve's empty answer. The query library sets a timer for that date, and timers longer than 24 days fire at once.
 - Steam puts its own address before each icon in `BuildCachedAchievementIconURL`. The plugin patches it to leave full addresses alone.
-- Steam forgets an entry five minutes after it was last shown. That includes a friend who is offered but not compared yet, so the game's `achievements` entries are kept until the plugin unloads. All are written again each time the page opens.
-- "Show Global Stats" needs nothing more than the percentages.
+- Steam's page passes its own options for each entry it shows: ask Valve, save the answer on disk, forget it after five minutes. Defaults set with `setQueryDefaults` lose to them, so `hold` replaces `setOptions` on each of our entries. They then stay in memory until the plugin unloads, are not saved on disk, and Valve is not asked. All are written again each time the page opens.
+- Everyone the user follows is offered. Steam asks for an entry once a player is picked, and `hold` makes it ask the plugin's backend. If RA does not answer, the page shows no progress for that player, and Steam's three retries are turned off to save requests. Picking the player again asks again.
+- Steam's own list has every friend who owns or ever played the game. RA has no such list, so the line above it says "players you follow" instead of "friends play this game". A style replaces the text.
+- Steam keeps one percentage for each achievement. The plugin writes it again for the player whose page is open, as it depends on which achievements they unlocked in hardcore mode.
 - Followed RA players have no Steam account, so each gets an account number from the end of the range (from `0xffff0000`). Steam only uses it as a key: everything it asks about that number is already in the cache. The user's real friends are not touched, as the list of friends who play is kept by app.
 - Steam builds an avatar's address from a hash. The plugin gives it the hash of Steam's default avatar followed by `#` and the player's number, and a style shows RA's picture for that address. What follows the `#` is not sent to Valve.
 - All players' pages use the same icons. The icon's address therefore lists, after a `#`, who unlocked it in hardcore mode, and the style marks those of the player whose page is open.
@@ -72,7 +74,7 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - RA has no call for "followed players who play this game". The plugin takes the game's most common achievement, asks for its latest 500 unlocks, and keeps the players the user follows. In games with many players, followed ones who played long ago are missed.
 - `API_GetUserGameLeaderboards` answers 422 when the game or the player has no entries.
 - RA limits this API but publishes no number and sends none in its answers. Its v2 API documents 60 requests a minute. The plugin sends at most 30 a minute, and stops for a minute, or for as long as RA says, after a 429 or a server error.
-- Opening all four tabs of a game for the first time takes 8 requests for a game without subsets, leaderboards or followed players. Each subset adds one, each of up to five followed players adds one for every set, and leaderboards add one. The list of followed players is shared by all games. A tab asks for nothing until it has been open for 0.4 seconds.
+- Opening all four tabs of a game for the first time takes 8 requests for a game without subsets, leaderboards or followed players. Each subset adds one, each of up to five followed players who play the game adds one for every set, and leaderboards add one. Picking another player to compare with takes one for every set. The list of followed players is shared by all games. A tab asks for nothing until it has been open for 0.4 seconds.
 - Details are kept on disk: progress for a minute, community for an hour, followed players for six hours, usual times for a day. Signing out deletes them.
 - The hash rules are written in Python in `py_modules/emu_ra/hashing.py`, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped. They were compared with `rcheevos` on 8,516 generated files for all 34 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
 - Folder names come from the ROM folders of EmuDeck and ES-DE.

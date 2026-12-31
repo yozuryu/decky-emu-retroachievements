@@ -1,4 +1,4 @@
-import { hardcoreFrame, hardcoreLabel } from "../hardcoreStyle";
+import { hardcoreFrame, hardcoreLabel } from "../hardcore";
 
 // Sizes and colours measured on the pages of Steam games. See docs/NOTES.md.
 export const styles = `
@@ -7,7 +7,7 @@ export const styles = `
 .emu-ra-heading { font-size: 18px; line-height: 22px; font-weight: 500; color: #fff; margin-bottom: 10px; }
 .emu-ra-card { background: rgba(103, 112, 123, 0.2); }
 .emu-ra-cards { display: flex; flex-direction: column; gap: 8px; }
-.emu-ra-body { padding: 10px; }
+.emu-ra-body { padding: 14px 10px 10px; }
 .emu-ra-text { font-size: 16px; color: #8b929a; overflow-wrap: anywhere; }
 .emu-ra-note { font-size: 13px; color: #8b929a; }
 .emu-ra-label { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #b8bcbf; }

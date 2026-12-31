@@ -124,9 +124,9 @@ class RaApi:
             if error.code == 401:
                 raise KeyRejected from None
             if error.code == 404:
-                raise UnknownUser from None
+                raise UnknownUser("HTTP 404") from None
             if error.code == 422:
-                raise NothingFound from None
+                raise NothingFound("HTTP 422") from None
             if error.code == 429 or error.code >= 500:
                 self._pace.pause(error.headers.get("Retry-After"))
             raise RaError(f"HTTP {error.code}") from None
