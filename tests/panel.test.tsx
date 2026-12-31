@@ -376,12 +376,22 @@ test("lets Decky install a new version", async () => {
   expect(backend.calls.check_for_update).toHaveBeenLastCalledWith(false);
 
   backend.calls.check_for_update = vi.fn(async () => ({ current: "1.2.3", update, failed: false }));
+  const check = button("Check for Updates");
   await press("Check for Updates");
   expect(backend.calls.check_for_update).toHaveBeenLastCalledWith(true);
-  expect(page.textContent).toContain("Update available1.3.0");
+  expect(page.textContent).toContain("Update available1.2.3 → 1.3.0");
+  expect(page.textContent?.match(/Update available/g)).toHaveLength(1);
+  expect(button("Update")).toBe(check); // the player finds it where they asked
   await press("Update");
   const [address, name, version, hash] = [update.address, update.name, update.version, update.hash];
   expect(call).toHaveBeenCalledWith("utilities/install_plugin", address, name, version, hash, 2);
+});
+
+test("puts a new version at the top when the menu opens", async () => {
+  const update = { name: "Plugin", version: "1.3.0", address: "https://github.com/plugin.zip", hash: "abc" };
+  backend.calls.check_for_update = async () => ({ current: "1.2.3", update, failed: false });
+  await open();
+  expect(page.textContent).toMatch(/Update available1\.3\.0Update.*Not signed in/);
 });
 
 test("says when it could not look for a new version", async () => {

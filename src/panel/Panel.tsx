@@ -12,8 +12,9 @@ import { UpdateCard, useVersion, Version } from "./Updates";
 export function Panel() {
   const [username, setUsername] = useState<string | null>();
   const scan = useScan();
-  const version = useVersion();
+  const { asked, ...version } = useVersion();
   const update = version.version?.update;
+  const scanning = scan.running !== null;
 
   useEffect(() => {
     getUsername().then(setUsername, (error) => {
@@ -27,20 +28,20 @@ export function Panel() {
   return (
     <>
       <style>{styles}</style>
-      {update && <UpdateCard update={update} disabled={scan.running !== null} />}
+      {update && !asked && <UpdateCard update={update} disabled={scanning} />}
       {username ? (
         <>
           <AccountCard username={username} />
           <Games scan={scan} />
           <SavedData scan={scan} />
-          <Version {...version} />
+          <Version {...version} scanning={scanning} />
           {/* Last, because a controller starts at the first button. */}
-          <SignOut disabled={scan.running !== null} onDone={() => setUsername(null)} />
+          <SignOut disabled={scanning} onDone={() => setUsername(null)} />
         </>
       ) : (
         <>
           <SignIn onDone={setUsername} />
-          <Version {...version} />
+          <Version {...version} scanning={scanning} />
         </>
       )}
     </>

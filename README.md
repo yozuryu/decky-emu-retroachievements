@@ -80,7 +80,7 @@ You'll need Decky Loader 4 and a Steam client from December 2026 or newer.
    https://github.com/yozuryu/decky-emu-retroachievements/releases/latest/download/Emu-RetroAchievements.zip
    ```
 
-When there's a new version, an **Update** button shows up at the top of the plugin's menu. Version 0.0.1 doesn't have that button yet, so update that one by installing it again from the same URL.
+When there's a new version, an **Update** button shows up in the plugin's menu. **Check for Updates** looks right away. Version 0.0.1 doesn't have that button yet, so update that one by installing it again from the same URL.
 
 ## Set up
 

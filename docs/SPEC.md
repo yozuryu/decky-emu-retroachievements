@@ -54,7 +54,7 @@ Every game ends in exactly one state, and the interface always says which:
 - Each group opens on a page of its own, as a library can have hundreds of games.
 - The menu shows how much is saved and can clear it.
 - The menu shows the plugin's version, also to a player who is not signed in. When it opens, it looks for a newer release on GitHub, at most once a day. "Check for Updates" looks right away.
-- A newer version puts an "Update" button at the top, which cannot be used during a scan. Decky asks the player, then installs it.
+- "Check for Updates" turns into "Update" if there is a newer version. A newer version found as the menu opens also gets an "Update" button at the top. Neither can be used during a scan. Decky asks the player, then installs it.
 
 ## Game page
 

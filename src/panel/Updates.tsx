@@ -8,9 +8,11 @@ import { Button, Section } from "./parts";
 export function useVersion() {
   const [version, setVersion] = useState<VersionCheck>();
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
 
   async function check(again: boolean) {
     setBusy(true);
+    setAsked(again);
     try {
       setVersion(await checkForUpdate(again));
     } catch (error) {
@@ -24,36 +26,40 @@ export function useVersion() {
     check(false);
   }, []);
 
-  return { version, busy, check: () => check(true) };
+  return { version, busy, asked, check: () => check(true) };
 }
 
-/** Stands at the top of the menu when there is a new version. */
+const install = (update: Update) => {
+  installUpdate(update).catch((error) => reportProblem("Could not start the update.", error));
+};
+
+/** Stands at the top of the menu when there turns out to be a new version as it opens. */
 export const UpdateCard = ({ update, disabled }: { update: Update; disabled: boolean }) => (
   <Section>
     <div className="emu-ra-update">
       <span>Update available</span>
       <span>{update.version}</span>
     </div>
-    <Button
-      disabled={disabled}
-      onClick={() => installUpdate(update).catch((error) => reportProblem("Could not start the update.", error))}
-    >
+    <Button disabled={disabled} onClick={() => install(update)}>
       Update
     </Button>
   </Section>
 );
 
-export function Version({ version, busy, check }: ReturnType<typeof useVersion>) {
+type VersionProps = Omit<ReturnType<typeof useVersion>, "asked"> & { scanning: boolean };
+
+/** Its button turns into the one that updates, so that the player finds it where they asked. */
+export function Version({ version, busy, check, scanning }: VersionProps) {
   if (!version) return null;
   const { current, update, failed } = version;
   return (
     <Section title="Version">
       <div className="emu-ra-saved">
         <span>{failed ? "Could not check for updates" : update ? "Update available" : "Up to date"}</span>
-        <span>{current}</span>
+        <span>{update ? `${current} → ${update.version}` : current}</span>
       </div>
-      <Button disabled={busy} onClick={check}>
-        {busy ? "Checking..." : "Check for Updates"}
+      <Button disabled={busy || (update !== null && scanning)} onClick={update ? () => install(update) : check}>
+        {busy ? "Checking..." : update ? "Update" : "Check for Updates"}
       </Button>
     </Section>
   );
