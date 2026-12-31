@@ -15,13 +15,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global pnpm@9
-      - run: pnpm install --frozen-lockfile
-      - run: pipx run ruff==0.16.6 check .
-      - run: pipx run ruff==0.16.6 format --check .
+          package-manager-cache: false # a release must not contain anything from a shared cache
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14" # as in Decky 4
+      - run: npm install --global pnpm@9.15.9
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pip install -r requirements-dev.txt
       - run: pnpm run check
       - run: pnpm run package
       - uses: actions/upload-artifact@v7
@@ -38,6 +43,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Check that the tag matches package.json
         run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
       - uses: actions/download-artifact@v7
