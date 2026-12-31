@@ -149,9 +149,6 @@ No, they only show up on your own device. Your Steam profile doesn't change.
 **Do ROM hacks and translations work?**
 Yes, if RetroAchievements knows that exact version of the file. If it doesn't, the game shows up as **Unknown version**.
 
-**What about the Wii U, 3DS, or Switch?**
-RetroAchievements has no achievements for those yet, so there's nothing to show.
-
 **Does it work offline?**
 Games you've opened before show the last known data. Everything else needs a connection.
 
