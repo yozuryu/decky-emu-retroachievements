@@ -1,0 +1,36 @@
+# ra-game-page
+
+A [Decky Loader](https://decky.xyz) plugin that brings [RetroAchievements](https://retroachievements.org) to the game pages of emulated games in Steam's Gaming Mode.
+
+**Early development.** It currently adds a placeholder panel to the Activity tab of non-Steam games. It does not show achievements yet. See [docs/SPEC.md](docs/SPEC.md) for the plan.
+
+## Requirements
+
+Decky Loader 4 and a Steam client from December 2026 or later. So far it has only been tested on Steam for Mac, not on a Steam Deck.
+
+## Install
+
+1. In Decky's settings, turn on developer mode.
+2. In the developer settings, install the plugin from the zip of a release.
+
+The plugin is built using Claude Code. The Decky store does not accept plugins written mostly with AI, so it is only available here.
+
+## Development
+
+Requires Node.js 24 and pnpm 9.
+
+```bash
+pnpm install
+pnpm run check     # lint, type check and tests
+pnpm run package   # builds out/ra-game-page.zip
+```
+
+Everything that depends on Steam's private interface is in `src/steam/`. [docs/NOTES.md](docs/NOTES.md) explains how it works and what a Steam update may break.
+
+To release, set the version in `package.json` and push a matching tag, such as `v0.1.0`.
+
+## License
+
+[MIT](LICENSE). The build configuration comes from the Decky plugin template (BSD-3-Clause).
+
+Not affiliated with Valve, RetroAchievements or Decky Loader.
