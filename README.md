@@ -21,7 +21,7 @@
 A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](https://retroachievements.org) progress on the Steam page of your emulated games, laid out the way Steam does it for its own games.
 
 <p align="center">
-  <img src="docs/images/games.webp" width="100%" alt="Four game pages side by side: The Minish Cap, Pokémon Emerald, Golden Sun, and Ring of Fates. Each has its play time, progress, and latest achievement.">
+  <img src="docs/images/games.webp" width="100%" alt="Four game pages side by side: The Minish Cap, Pokémon Emerald, Golden Sun, and Digital Devil Saga. Each has its play time, progress, and latest achievement.">
 </p>
 
 > [!NOTE]
@@ -33,7 +33,7 @@ A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](h
 
 **Your Stuff** shows your progress in the base game and its subsets. Hardcore unlocks have a gold frame. Achievements you can miss are marked too, and you can see how far you are in the story. You can turn off either one in the plugin's menu.
 
-<img src="docs/images/your-stuff.webp" width="100%" alt="The Your Stuff tab of Pokémon Emerald, with cards for the base game and two subsets">
+<img src="docs/images/your-stuff.webp" width="100%" alt="The Your Stuff tab of Digital Devil Saga, with 3 of 86 achievements, the story progress, and the missable achievements in their own row">
 
 **View All Achievements** opens Steam's own achievements page, with search, sorting, and global stats.
 
@@ -53,7 +53,7 @@ Compare your achievements with up to three people you follow on RetroAchievement
 
 See what you unlocked in the last few days, and what the people you follow are up to. There are also the latest masters, high scores, leaderboards, and comments.
 
-<img src="docs/images/activity-community.webp" width="100%" alt="The Activity and Community tabs of The Minish Cap">
+<img src="docs/images/activity-community.webp" width="100%" alt="The Activity and Community tabs of Digital Devil Saga, with a post-game summary, the latest masters, and comments">
 
 ### Game Info
 
@@ -65,7 +65,7 @@ Release details, screenshots, and the usual time to beat and master the game.
 
 Scan all your emulated games from the Decky menu to see which ones have achievements.
 
-<img src="docs/images/menu.webp" width="100%" alt="Four games next to the plugin’s menu, which found achievements for all of them">
+<img src="docs/images/menu.webp" width="100%" alt="Four games next to the plugin’s menu, which found achievements for all of them and has switches for missable achievements and story progress">
 
 > Other players and their comments are made up for these pictures. The big game art comes from [SteamGridDB](https://www.steamgriddb.com), not this plugin.
 
