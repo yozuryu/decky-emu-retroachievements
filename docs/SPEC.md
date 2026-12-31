@@ -64,7 +64,7 @@ Every game ends in exactly one state, and the interface always says which:
 - The last known data is shown first, then refreshed. If it cannot be refreshed, the Activity tab says so.
 - The game's progress is refreshed when the game closes.
 
-Still to do: hero image, logo and cover in the page's header, for which RA has no artwork of a suitable size.
+The hero image, logo and cover in the page's header are left to artwork plugins such as SteamGridDB.
 
 ## Design constraints for all phases
 
