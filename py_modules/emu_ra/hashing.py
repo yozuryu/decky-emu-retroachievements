@@ -5,7 +5,7 @@ These follow the rules in RetroAchievements' rcheevos library (MIT), src/hash/rc
 
 from collections.abc import Callable
 from hashlib import md5
-from typing import BinaryIO
+from typing import IO
 
 MAX_SIZE = 64 * 1024 * 1024
 DS_HEADER_SIZE = 0x160
@@ -17,22 +17,22 @@ class NotAGame(Exception):
     """The file is not a game for the system it was hashed as."""
 
 
-HashRule = Callable[[BinaryIO], str]
+HashRule = Callable[[IO[bytes]], str]
 
 
-def _md5(data: bytes | memoryview) -> str:
+def _md5(data: bytes | bytearray | memoryview) -> str:
     return md5(data, usedforsecurity=False).hexdigest()
 
 
 def _without_header(size: int, is_present: Callable[[bytes], bool]) -> HashRule:
-    def rule(file: BinaryIO) -> str:
+    def rule(file: IO[bytes]) -> str:
         data = file.read(MAX_SIZE)
         return _md5(memoryview(data)[size:] if is_present(data) else data)
 
     return rule
 
 
-def whole_file(file: BinaryIO) -> str:
+def whole_file(file: IO[bytes]) -> str:
     return _md5(file.read(MAX_SIZE))
 
 
@@ -43,7 +43,7 @@ atari_7800 = _without_header(128, lambda data: len(data) > 128 and data[1:10] ==
 lynx = _without_header(64, lambda data: len(data) > 64 and data.startswith(b"LYNX\0"))
 
 
-def nintendo_64(file: BinaryIO) -> str:
+def nintendo_64(file: IO[bytes]) -> str:
     """Hashes the console's own byte order, whichever order the file was dumped in."""
     data = bytearray(file.read(MAX_SIZE))
     first = data[0] if data else None
@@ -61,7 +61,7 @@ def nintendo_64(file: BinaryIO) -> str:
     return _md5(swapped)
 
 
-def nintendo_ds(file: BinaryIO) -> str:
+def nintendo_ds(file: IO[bytes]) -> str:
     """Hashes the header, both programs and the icon, because the rest can be very large."""
     start = 0
     header = file.read(512)
@@ -91,7 +91,7 @@ def nintendo_ds(file: BinaryIO) -> str:
     return result.hexdigest()
 
 
-def arduboy(file: BinaryIO) -> str:
+def arduboy(file: IO[bytes]) -> str:
     """Hashes a text file with every line ending turned into a newline, and one added at the end."""
     lines = file.read(MAX_SIZE).replace(b"\r\n", b"\n").replace(b"\r", b"\n")
     return _md5(lines if lines.endswith(b"\n") else lines + b"\n")

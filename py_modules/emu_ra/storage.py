@@ -142,6 +142,7 @@ class Hashes:
         self._path = path
         self._version = version  # a new version of the plugin may hash a file differently
         self._files: dict[str, tuple[int, int, list[tuple[int, str]]]] = {}
+        self._lock = Lock()  # the player may clear them while a game is being checked
         saved = read_json(path)
         with suppress(AttributeError, KeyError, TypeError, ValueError):
             if saved["version"] == version:
@@ -161,13 +162,15 @@ class Hashes:
 
     def keep(self, file: Path, hashes: list[tuple[int, str]]) -> None:
         info = file.stat()
-        self._files[str(file)] = (info.st_size, info.st_mtime_ns, hashes)
-        with suppress(OSError):  # without space to keep them, they still work until the plugin restarts
-            write_json(self._path, {"version": self._version, "files": self._files})
+        with self._lock:
+            self._files[str(file)] = (info.st_size, info.st_mtime_ns, hashes)
+            with suppress(OSError):  # without space to keep them, they still work until the plugin restarts
+                write_json(self._path, {"version": self._version, "files": self._files})
 
     def clear(self) -> None:
-        self._files.clear()
-        self._path.unlink(missing_ok=True)
+        with self._lock:
+            self._files.clear()
+            self._path.unlink(missing_ok=True)
 
 
 def _titles(title: str) -> set[str]:

@@ -1,10 +1,29 @@
+import shlex
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path, PurePath
 
-from emu_ra.roms import UnsupportedFile, find_rom, open_rom
+from emu_ra.roms import UnsupportedFile, find_rom, open_rom, split_command
 from emu_ra.systems import SYSTEMS, candidates
+from hypothesis import given
+from hypothesis import strategies as st
+
+
+class SplitCommandTest(unittest.TestCase):
+    """Decky's Python has no `shlex`, but the one that runs the tests does."""
+
+    @given(st.text(alphabet="ab/.- \t\n\u3000\"'\\"))
+    def test_splits_like_a_shell(self, command: str) -> None:
+        try:
+            expected = shlex.split(command)
+        except ValueError:  # a quote is never closed
+            return
+        self.assertEqual(split_command(command), expected)
+
+    @given(st.lists(st.text(min_size=1)))
+    def test_gives_back_quoted_words(self, words: list[str]) -> None:
+        self.assertEqual(split_command(shlex.join(words)), words)
 
 
 class FindRomTest(unittest.TestCase):

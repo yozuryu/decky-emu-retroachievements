@@ -125,6 +125,7 @@ class RaApi:
             with urlopen(request, timeout=TIMEOUT_SECONDS, context=self._ssl_context) as response:
                 return json.load(response)
         except HTTPError as error:
+            error.close()
             if error.code == 401:
                 raise KeyRejected from None
             if error.code == 404:

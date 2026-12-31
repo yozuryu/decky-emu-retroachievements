@@ -1,16 +1,16 @@
 """Works out which RetroAchievements game a shortcut launches."""
 
-import zipfile
-import zlib
 from pathlib import Path
 from threading import Lock
 from typing import Any
 
 from .hashing import NotAGame
 from .ra_api import KeyRejected, RaError
-from .roms import UnsupportedFile, find_rom, open_rom
+from .roms import DAMAGED_ZIP, UnsupportedFile, find_rom, open_rom
 from .storage import AccountFile, GameLists, Hashes
 from .systems import BY_ID, System, candidates
+
+_DAMAGED: tuple[type[Exception], ...] = (NotAGame, OSError, *DAMAGED_ZIP)
 
 
 class Identifier:
@@ -59,8 +59,7 @@ class Identifier:
             return {"state": "unreadable", "reason": "missing"}
         except UnsupportedFile:
             return {"state": "unreadable", "reason": "unsupported"}
-        except (NotAGame, OSError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error, EOFError):
-            # RuntimeError and NotImplementedError are zipfile's errors for passwords and rare compression.
+        except _DAMAGED:
             return {"state": "unreadable", "reason": "damaged"}
 
     def _hash(self, rom: Path) -> list[tuple[System, str]]:

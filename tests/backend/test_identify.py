@@ -1,7 +1,10 @@
+import shlex
 import tempfile
 import time
 import zipfile
 from pathlib import Path
+from random import Random
+from threading import Timer
 from typing import Any
 from unittest.mock import patch
 
@@ -9,6 +12,8 @@ from emu_ra.identify import Identifier
 from emu_ra.ra_api import RaApi
 from emu_ra.roms import open_rom
 from emu_ra.storage import Account, AccountFile, GameLists, Hashes
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 
 from .fake_ra import KEY, FakeRa
 from .test_hashing import BODY, BODY_HASH
@@ -94,6 +99,36 @@ class IdentifyTest(FakeRa):
             archive.write(self.rom, "game.nes")
         self.assertEqual(self.identify(path)["state"], "matched")
 
+    def test_calls_a_damaged_zip_unreadable(self) -> None:
+        random = Random(1)
+        kinds = [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA]
+        kinds += [zipfile.ZIP_ZSTANDARD] if hasattr(zipfile, "ZIP_ZSTANDARD") else []
+        for kind in kinds:
+            path = self.folder / "nes" / "game.zip"
+            with zipfile.ZipFile(path, "w", kind) as archive:
+                archive.write(self.rom, "game.nes")
+            whole = path.read_bytes()
+            for _ in range(150):
+                damaged = bytearray(whole)
+                damaged[random.randrange(len(damaged))] = random.randrange(256)
+                path.write_bytes(damaged)
+                self.hashes.clear()
+                with self.subTest(kind=kind, damaged=bytes(damaged)):
+                    self.assertIn(self.identify(path)["state"], ("matched", "unknown-hash", "unreadable"))
+
+    @settings(suppress_health_check=[HealthCheck.differing_executors], deadline=None)
+    @given(st.text())
+    def test_answers_for_any_file_name(self, name: str) -> None:
+        for folder in ("/gone", str(self.folder)):
+            command = f"emu {shlex.quote(f'{folder}/{name}.nes')}"
+            self.assertIn(self.identifier.identify(command)["state"], ("unreadable", "not-a-rom"))
+
+    def test_answers_when_the_path_cannot_be_used(self) -> None:
+        self.assertEqual(self.identify(self.folder / f"{'a' * 999}.nes")["reason"], "damaged")
+        # As if the folder may not be read. Changing its permissions would not stop a test that runs as root.
+        with patch.object(Path, "stat", side_effect=PermissionError):
+            self.assertEqual(self.identify()["reason"], "damaged")
+
     def test_a_game_boy_game_listed_under_game_boy_color(self) -> None:
         rom = self.write("gb/game.gb", BODY)
         real = RaApi.games
@@ -149,6 +184,14 @@ class IdentifyTest(FakeRa):
         self.assertFalse((self.folder / "hashes.json").exists() or (self.folder / "lists").exists())
         self.assertEqual(self.identify()["state"], "matched")
         self.assertEqual(len(self.requests), 2)
+
+    def test_forgets_hashes_while_a_game_is_being_checked(self) -> None:
+        for _ in range(20):
+            self.hashes._files = {str(number): (1, 1, [(7, BODY_HASH)]) for number in range(3000)}
+            clear = Timer(0.001, self.hashes.clear)
+            clear.start()
+            self.assertEqual(self.identify()["state"], "matched")
+            clear.join()
 
     def test_works_when_the_list_cannot_be_saved(self) -> None:
         self.write("lists", b"a file where the folder should be")
