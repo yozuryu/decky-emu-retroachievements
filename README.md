@@ -97,7 +97,7 @@ Your key stays on your device and only ever goes to retroachievements.org. More 
 
 | Maker           | Systems                                                                                                                                                                                   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nintendo        | NES, Famicom Disk System, SNES, Nintendo 64, GameCube, Virtual Boy, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Nintendo DSi, Pokemon Mini                                   |
+| Nintendo        | NES, Famicom Disk System, SNES, Nintendo 64, GameCube, Wii, Virtual Boy, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Nintendo DSi, Pokemon Mini                              |
 | Sony            | PlayStation, PlayStation 2, PSP                                                                                                                                                           |
 | Sega            | SG-1000, Master System, Mega Drive, Sega CD, 32X, Saturn, Dreamcast, Game Gear                                                                                                            |
 | Atari           | Atari 2600, Atari 7800, Atari Jaguar, Jaguar CD, Atari Lynx                                                                                                                               |
@@ -112,6 +112,7 @@ Cartridge games can be zipped, as `.zip` or `.7z`. These disc files work:
 - `.iso`, `.cue` with `.bin`, `.gdi`, `.chd`, and `.m3u`
 - `.cso` and `.pbp` for the PSP. PlayStation games as `.pbp` don't work yet.
 - `.gcm`, `.rvz`, `.gcz`, and `.ciso` for the GameCube
+- `.wbfs`, `.gcz`, `.ciso`, and `.wad` for the Wii. Wii games as `.rvz` don't work yet.
 
 The plugin looks for the game file in the shortcut's launch options, then works out the system from the file extension or the folder. `.bin` and `.rom` could be anything, so keep those in a folder named after the system, like `roms/genesis`. Arcade games go by their file name, so don't rename them, and keep them in a folder like `roms/arcade`. If you use EmuDeck or ES-DE, your folders are already set up that way.
 
@@ -145,8 +146,8 @@ No, they only show up on your own device. Your Steam profile doesn't change.
 **Do ROM hacks and translations work?**
 Yes, if RetroAchievements knows that exact version of the file. If it doesn't, the game shows up as **Unknown version**.
 
-**What about the Wii, 3DS, or Switch?**
-RetroAchievements has no achievements for those, so there's nothing to show.
+**What about the Wii U, 3DS, or Switch?**
+RetroAchievements has no achievements for those yet, so there's nothing to show.
 
 **Does it work offline?**
 Games you've opened before show the last known data. Everything else needs a connection.
@@ -164,7 +165,7 @@ Found a bug or want to change something? Start with [CONTRIBUTING.md](CONTRIBUTI
 
 ## License
 
-[MIT](LICENSE). The build configuration comes from the Decky plugin template (BSD-3-Clause).
+[MIT](LICENSE). The build configuration comes from the Decky plugin template (BSD-3-Clause), and the hash rules follow RetroAchievements' own library (MIT). Their licenses are in [LICENSE.third-party](LICENSE.third-party).
 
 The built plugin includes [@decky/api](https://github.com/SteamDeckHomebrew/loader-api) 1.1, which is LGPL-2.1. There's a copy of that license in the zip as `LICENSE.decky-api`.
 

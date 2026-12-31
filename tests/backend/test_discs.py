@@ -19,6 +19,7 @@ FILES = Path(__file__).parent / "files"  # README.md there says how they were ma
 # Every expected hash was produced by rcheevos, RetroAchievements' own library, from the same disc.
 PSP_HASH = "9d947b0470f8e628750c98696f819b74"
 GAMECUBE_HASH = "9a1c18f03e795391dbe152d72eaa0580"
+WII_HASH = "1970a2385ad57e3bd773a4c25c12df1b"
 PC_ENGINE_CD_HASH = "5781186196c968424487676fb99a5aac"
 
 
@@ -72,6 +73,9 @@ class DiscTest(unittest.TestCase):
             ),
             ("Saturn", lambda: self.one_track(fake.sega(b"SEGA SEGASATURN ")), "b8e9b01c9bf6fed80b0c1ccd3e1f0d2d"),
             ("GameCube", lambda: self.write("a.iso", fake.gamecube()), GAMECUBE_HASH),
+            ("Wii", lambda: self.write("a.iso", fake.wii()), WII_HASH),
+            ("Wii", lambda: self.write("a.iso", fake.wii(encrypted=False)), "6409036d719d861e48d612b99906abdd"),
+            ("Wii", lambda: self.write("a.wad", fake.wad()), "d57c71a7f9e2bfa268014db006e700ac"),
             ("PC Engine CD", lambda: self.after_music(fake.pc_engine_cd()), PC_ENGINE_CD_HASH),
             ("PC Engine CD", lambda: self.after_music(fake.games_express(159)), "58bded3e061473f1588c81430ab548a9"),
             ("PC-FX", lambda: self.after_music(fake.pc_fx()), "a2ef6ff523e71cbdc6a5c7245d17ca8d"),
@@ -139,6 +143,21 @@ class DiscTest(unittest.TestCase):
         self.assertEqual(self.hash(self.write("a.rvz", cases[3][1])), [("GameCube", GAMECUBE_HASH)])
         self.assertEqual(self.hash(self.write("a.cso", fake.cso(fake.psp()))), [("PSP", PSP_HASH)])
 
+    def test_reads_a_wii_disc_in_every_container(self) -> None:
+        disc = fake.wii()
+        for name, data in {"wbfs": fake.wbfs(disc), "gcz": fake.gcz(disc), "ciso": fake.ciso(disc)}.items():
+            with self.subTest(name):
+                self.assertEqual(self.hash(self.write(f"a.{name}", data)), [("Wii", WII_HASH)])
+
+    def test_says_what_it_cannot_read(self) -> None:
+        cases = {
+            "doom.wad": b"IWAD" + fake.filling(5000),
+            "split.wbfs": fake.wbfs(fake.wii())[: 2 << 18],
+        }
+        for name, data in cases.items():
+            with self.subTest(name), self.assertRaises(UnsupportedFile):
+                self.hash(self.write(name, data))
+
     def test_the_folder_decides_what_a_bin_is(self) -> None:
         image = fake.raw(fake.playstation(), 2)
         self.assertEqual(self.hash(self.write("psx/a.bin", image))[0][0], "PlayStation")
@@ -166,6 +185,8 @@ class DiscTest(unittest.TestCase):
             (".cso", fake.cso(fake.psp())),
             (".gcz", fake.gcz(fake.gamecube())),
             (".rvz", fake.rvz(fake.gamecube(), {}, 2, bz2.compress, b"")),
+            (".wbfs", fake.wbfs(fake.wii())),
+            (".wad", fake.wad()),
         ]
         for kind, data in whole:
             for _ in range(60):

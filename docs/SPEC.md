@@ -40,9 +40,10 @@ Every game ends in exactly one state, and the interface always says which:
 
 - PlayStation games as `.pbp`, and discs as `.ccd`, `.mds`, `.cdi`, or `.zso`
 - Discs inside a zip or 7z
+- Wii games as `.rvz` or `.wia`, and those split into `.wbfs` and `.wbf1` files when the second one is needed
 - 7z files made with PPMd, a filter, or a password
 - `.chd` files from before 2012, and Jaguar CD games as `.chd`, which lacks what RA's rule needs
-- Systems RA has no achievements for, such as the Wii, 3DS, and Switch
+- Systems RA has no achievements for, such as the Wii U, 3DS, and Switch
 
 ## Menu
 

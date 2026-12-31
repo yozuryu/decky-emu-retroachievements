@@ -92,10 +92,13 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - Details are kept on disk: progress for a minute, community for an hour, followed players for six hours, usual times for a day. Signing out deletes them.
 - The hash rules are written in Python, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped.
   - Cartridges, in `hashing.py`, were compared with `rcheevos` on 10,016 generated files for all 40 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
-  - Discs, in `disc_hashing.py`, were compared on 360 invented discs for all 12 systems, as `.iso`, `.cue`, `.gdi`, and `.chd` with every kind of compression. For a `.chd` the hash was compared with that of the disc it was made from, because `rcheevos` leaves reading those to the emulator. There was no difference.
+  - Discs, in `disc_hashing.py`, were compared on 360 invented discs for 12 systems, as `.iso`, `.cue`, `.gdi`, and `.chd` with every kind of compression. For a `.chd` the hash was compared with that of the disc it was made from, because `rcheevos` leaves reading those to the emulator. There was no difference.
+  - The Wii rule was compared on 70 invented discs and packages, as `.iso`, `.wbfs`, `.gcz`, `.ciso`, and `.wad`. There was no difference.
   - One real disc was tried, the free Celeste Classic PSX 1.1. RA knows it, as `.cue` and as `.chd`.
-  - `.cso`, `.ciso`, `.gcz`, `.wia`, and `.rvz` were only tried with files the tests make themselves from the formats' descriptions, not with files from the real tools.
-- `rcheevos` reads the parts of a GameCube game's program from the wrong place on the disc. RA's hashes are made with it, so the plugin does the same.
+  - `.cso`, `.ciso`, `.gcz`, `.wbfs`, `.wia`, and `.rvz` were only tried with files the tests make themselves from the formats' descriptions, not with files from the real tools.
+- `rcheevos` reads the parts of a GameCube game's program, and the contents of a Wii disc, from the wrong place on the disc. RA's hashes are made with it, so the plugin does the same.
+- RA hashes a Wii disc as it was sold, which is encrypted. A `.rvz` holds it decrypted, so the plugin would have to encrypt parts of it again, and Python has no AES of its own.
+- `API_GetConsoleIDs` says which systems are active on RA. On 31 December 2026 the plugin knew all of them except "Standalone", which is for games that need no emulator.
 - `chdman` uses FLAC for any data that it packs best, not only for music.
 - A 1.8 GB `.chd` takes half a second on an M-series Mac. Only its list of blocks and the hashed files are read.
 - The hash of a `.cue` or `.gdi` is kept until that file changes. Replacing only the `.bin` next to it is not noticed until **Clear** is used.

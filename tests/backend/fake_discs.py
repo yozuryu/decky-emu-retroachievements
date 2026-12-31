@@ -182,6 +182,45 @@ def gamecube() -> bytes:
     return bytes(disc)
 
 
+def wii(encrypted: bool = True) -> bytes:
+    disc = bytearray(filling(0x70000))
+    disc[:0x20] = b"RHBE01".ljust(0x18, b"\0") + b"\x5d\x1c\x9e\xa3" + bytes(4)
+    disc[0x61] = not encrypted
+    disc[0x40000:0x40020] = struct.pack(">8I", 2, 0x40020 >> 2, 1, 0x40040 >> 2, 0, 0, 0, 0)
+    disc[0x40020:0x40030] = struct.pack(">4I", 0x50000 >> 2, 1, 0x58000 >> 2, 0)  # an update, then the game
+    disc[0x40040:0x40048] = struct.pack(">2I", 0x60000 >> 2, 2)
+    for place, size in ((0x50000, 0x208), (0x58000, 0x300), (0x60000, 0x9000)):
+        disc[place + 0x2A4 : place + 0x2AC] = struct.pack(">2I", size, 0x2C0 >> 2)
+        disc[place + 0x2B8 : place + 0x2C0] = struct.pack(">2I", 0x20000 >> 2, 0x28000 >> 2)
+    if not encrypted:
+        disc[0x20420:0x20424] = struct.pack(">I", 0x8000 >> 2)
+        disc[0x22454:0x2245C] = struct.pack(">II", 0x1800, 0x300)
+        table = [0] * 54
+        for index, (offset, size) in {0: (0x100, 0x5000), 7: (0x5100, 0x2000), 8: (0x9000, 0x20)}.items():
+            table[index], table[36 + index] = offset >> 2, size >> 2
+        disc[0x28000:0x280D8] = struct.pack(">54I", *table)
+    return bytes(disc)
+
+
+def wad() -> bytes:
+    contents = [filling(size, seed) for seed, size in enumerate((0x1234, 0x40, 0x777))]
+    description = bytearray(filling(0x1E4 + 0x24 * len(contents)))
+    description[0x1DE:0x1E0] = struct.pack(">H", len(contents))
+    for index, content in enumerate(contents):
+        description[0x1EC + index * 0x24 : 0x1F4 + index * 0x24] = struct.pack(">Q", len(content))
+    header = struct.pack(">I4s6I", 0x20, b"Is\0\0", 0xA01, 0, 0x2A4, len(description), 0x2000, 0)
+    parts = [header, filling(0xA01), filling(0x2A4), description, *contents]
+    return b"".join(part.ljust(-(-len(part) // 0x40) * 0x40, b"\0") for part in parts)
+
+
+def wbfs(image: bytes) -> bytes:
+    shift = 18
+    blocks = [image[start : start + (1 << shift)] for start in range(0, len(image), 1 << shift)]
+    table = b"".join(struct.pack(">H", number + 1) for number in range(len(blocks)))
+    header = (b"WBFS" + struct.pack(">I2B", 0, 9, shift) + b"\0\0\1").ljust(0x200, b"\0") + image[:0x100] + table
+    return header.ljust(1 << shift, b"\0") + b"".join(blocks)
+
+
 def cso(image: bytes, block: int = SECTOR) -> bytes:
     """Made by hand like the other compressed images below, following their descriptions."""
     blocks = [image[start : start + block] for start in range(0, len(image), block)]

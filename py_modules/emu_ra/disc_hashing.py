@@ -20,6 +20,8 @@ DREAMCAST_GAME_TRACK = 3
 PC_ENGINE_CD = b"PC Engine CD-ROM SYSTEM"
 OPERA = b"\x01ZZZZZ\x01"  # the file system of the 3DO
 GAMECUBE = b"\xc2\x33\x9f\x3d"
+WII = b"\x5d\x1c\x9e\xa3"
+WII_CLUSTER = 0x7C00  # what is left of 32 KB after its checksums
 JAGUAR = b"ATARI APPROVED DATA HEADER ATRI "
 JAGUAR_HOMEBREW_HASH = "254487b59ab21bc005338e85cbf9fd2f"  # a loader that many homebrew games share
 
@@ -252,8 +254,10 @@ def _swap(data: bytes) -> bytes:
     return bytes(result)
 
 
-def gamecube(disc: Disc) -> str:
-    """Hashes the header, the program that loads the game, and the parts of the game's own program."""
+Reader = Callable[[int, int], bytes]
+
+
+def _whole_image(disc: Disc) -> Reader:
     if disc.image is None:
         raise NotAGame
     file: IO[bytes] = disc.image
@@ -264,14 +268,75 @@ def gamecube(disc: Disc) -> str:
         _require(len(data) == size)
         return data
 
+    return read
+
+
+def gamecube(disc: Disc) -> str:
+    read = _whole_image(disc)
     _require(read(0x1C, 4) == GAMECUBE)
-    loader = read(0x2440 + 0x14, 8)
-    header = read(0, min(0x2440 + 0x20 + _big(loader[:4]) + _big(loader[4:]), 1 << 20))
-    table = read(_big(header[0x420:0x424]), 0xD8)
-    parts = [header]
+    return _md5(_nintendo_program(read, 0, 0))
+
+
+def _nintendo_program(read: Reader, start: int, shift: int) -> Iterable[bytes]:
+    """The header, the program that loads the game, and the parts of the game's own program."""
+    loader = read(start + 0x2440 + 0x14, 8)
+    header = read(start, min(0x2440 + 0x20 + _big(loader[:4]) + _big(loader[4:]), 1 << 20))
+    yield header
+    table = read(start + (_big(header[0x420:0x424]) << shift), 0xD8)
     for index in range(0, 18 * 4, 4):
-        size = _big(table[0x90 + index : 0x94 + index])
+        size = _big(table[0x90 + index : 0x94 + index]) << shift
         _require(size <= MAX_SIZE)
-        # These places count from the start of the program, but rcheevos reads them from the start of the disc.
-        parts.append(read(_big(table[index : index + 4]), size) if size else b"")
-    return _md5(parts)
+        if size:
+            # These places count from the start of the program, but rcheevos leaves that start out.
+            yield read(start + (_big(table[index : index + 4]) << shift), size)
+
+
+def wii(disc: Disc) -> str:
+    read = _whole_image(disc)
+    if read(0x18, 4) == WII:
+        return _md5(_wii_disc(read))
+    _require(read(4, 4) == b"Is\0\0")
+    return _md5(_wii_package(read))
+
+
+def _wii_disc(read: Reader) -> Iterable[bytes]:
+    yield read(0, 0x80)
+    yield read(0x4E000, 4)  # the region
+    groups = read(0x40000, 32)
+    counts = [_big(groups[place : place + 4]) for place in range(0, 32, 8)]
+    _require(0 < sum(counts) <= 16)
+    for place, count in zip(range(4, 32, 8), counts, strict=True):
+        table = read(_big(groups[place : place + 4]) << 2, count * 8)
+        for entry in range(0, len(table), 8):
+            if _big(table[entry + 4 : entry + 8]) != 1:  # not the one with a system update
+                yield from _wii_partition(read, _big(table[entry : entry + 4]) << 2)
+
+
+def _wii_partition(read: Reader, partition: int) -> Iterable[bytes]:
+    info = read(partition + 0x2A4, 0x1C)
+    yield read(partition + (_big(info[4:8]) << 2), min(_big(info[:4]), WII_CLUSTER))
+    # This place counts from the start of the partition, but rcheevos reads it from the start of the disc.
+    start, size = _big(info[0x14:0x18]) << 2, _big(info[0x18:0x1C]) << 2
+    if read(0x61, 1) == b"\0":  # encrypted, like every disc that was sold
+        for cluster in range(min(size // 0x8000, 1024)):
+            yield read(start + cluster * 0x8000 + 0x400, WII_CLUSTER)
+    else:
+        yield from _nintendo_program(read, start, 2)
+
+
+def _wii_package(read: Reader) -> Iterable[bytes]:
+    """The description and contents of a game from the Wii Shop, a .wad."""
+    header = read(0, 0x20)
+    certificates, ticket, size = (_align(_big(header[place : place + 4]), 0x40) for place in (0x08, 0x10, 0x14))
+    start = 0x40 + certificates + ticket
+    description = read(start, min(size, MAX_SIZE))
+    yield description
+    place = start + len(description)
+    for index in range(_big(read(start + 0x1DE, 2))):
+        size = _align(_big(read(start + 0x1E4 + 8 + index * 0x24, 8)), 16)
+        yield read(place, min(size, MAX_SIZE))
+        place = _align(place + size, 0x40)
+
+
+def _align(value: int, step: int) -> int:
+    return -(-value // step) * step

@@ -22,7 +22,7 @@ The plugin has two halves. The interface is TypeScript and runs inside Steam. Th
 | `py_modules/emu_ra/disc_hashing.py`              | RA's rules for hashing a disc                                      |
 | `py_modules/emu_ra/discs.py`                     | Reads the tracks and files of a disc                               |
 | `py_modules/emu_ra/chd.py`, `flac.py`, `bits.py` | Read a `.chd`                                                      |
-| `py_modules/emu_ra/images.py`                    | Reads `.cso`, `.ciso`, `.gcz`, `.wia`, and `.rvz`                  |
+| `py_modules/emu_ra/images.py`                    | Reads `.cso`, `.ciso`, `.gcz`, `.wbfs`, `.wia`, and `.rvz`         |
 | `py_modules/emu_ra/sevenzip.py`                  | Reads a `.7z`                                                      |
 | `py_modules/emu_ra/unpack.py`                    | What the readers of compressed files share                         |
 | `py_modules/emu_ra/identify.py`                  | Puts those together to say which RA game a shortcut launches       |

@@ -1,4 +1,5 @@
-"""Disc images stored as compressed blocks: .cso for the PSP and PS2, .ciso, .gcz, .wia and .rvz for the GameCube.
+"""Disc images stored as compressed blocks: .cso for the PSP and PS2, .ciso and .gcz for the GameCube and Wii,
+.wbfs for the Wii, .wia and .rvz for the GameCube.
 
 The last two follow Dolphin's docs/WiaAndRvz.md.
 """
@@ -12,6 +13,7 @@ from .unpack import UnsupportedFile, block_file, inflate, lzma_decoder, lzma_fil
 
 GCZ_MAGIC = b"\x01\xc0\x0b\xb1"
 CISO_HEADER_SIZE = 0x8000
+WII_DISC_SIZE = 143_432 * 2 * 0x8000  # with two layers
 
 
 def plain_image(file: IO[bytes]) -> IO[bytes]:
@@ -20,6 +22,8 @@ def plain_image(file: IO[bytes]) -> IO[bytes]:
     head = file.read(8)
     if head[:4] == b"CISO":  # two formats start with this
         return _cso(file) if int.from_bytes(head[4:], "little") in (0, 0x18) else _ciso(file)
+    if head[:4] == b"WBFS":
+        return _wbfs(file)
     if head[:4] == GCZ_MAGIC:
         return _gcz(file)
     if head[:4] in (b"WIA\x01", b"RVZ\x01"):
@@ -75,6 +79,24 @@ def _ciso(file: IO[bytes]) -> IO[bytes]:
         return file.read(block_size).ljust(block_size, b"\0")
 
     return block_file((used.rfind(1) + 1) * block_size, block_size, load)
+
+
+def _wbfs(file: IO[bytes]) -> IO[bytes]:
+    """Made for hard disks with many games, but as a file it holds one."""
+    header = _read(file, 0, 12)
+    sector_size, block_size = 1 << header[8], 1 << header[9]
+    end = file.seek(0, 2)
+
+    def load(number: int) -> bytes:
+        place = _big(_read(file, sector_size + 0x100 + number * 2, 2), 0, 2) * block_size
+        if not place:
+            return bytes(block_size)
+        if place >= end:  # the rest is in a second file
+            raise UnsupportedFile
+        file.seek(place)
+        return file.read(block_size).ljust(block_size, b"\0")
+
+    return block_file(WII_DISC_SIZE, block_size, load)
 
 
 def _gcz(file: IO[bytes]) -> IO[bytes]:

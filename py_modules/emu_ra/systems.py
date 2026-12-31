@@ -78,6 +78,7 @@ DISC_SYSTEMS = (
     _disc_system(9, "Sega CD", ("segacd", "megacd", "megacdjp"), disc_hashing.sega_cd),
     _disc_system(39, "Saturn", ("saturn", "saturnjp"), disc_hashing.saturn),
     _disc_system(16, "GameCube", ("gc", "gamecube"), disc_hashing.gamecube),
+    _disc_system(19, "Wii", ("wii",), disc_hashing.wii),
     _disc_system(76, "PC Engine CD", ("pcenginecd", "tg-cd"), disc_hashing.pc_engine_cd),
     _disc_system(49, "PC-FX", ("pcfx",), disc_hashing.pc_fx),
     _disc_system(43, "3DO", ("3do",), disc_hashing.three_do),
@@ -104,11 +105,9 @@ RELATED = ((BY_ID[4], BY_ID[6]), (BY_ID[18], BY_ID[78]))
 SHARED_EXTENSIONS = frozenset("bin rom dsk cas do po nib d88 t88 cmt pbp".split())
 CARTRIDGE_EXTENSIONS = frozenset(BY_EXTENSION) | SHARED_EXTENSIONS
 ARCHIVE_EXTENSIONS = frozenset({"zip", "7z"})
-DISC_EXTENSIONS = frozenset("iso cue gdi chd cso ciso gcm gcz rvz wia".split())
+DISC_EXTENSIONS = frozenset("iso cue gdi chd cso ciso gcm gcz rvz wia wbfs wad".split())
 RAW_DISC_EXTENSIONS = frozenset({"bin", "img"})
-UNSUPPORTED_EXTENSIONS = frozenset(
-    "3ds ccd cci cdi cia cxi dol elf mdf mds nsp pkg rar rpx wad wbfs wua wux xci zso".split()
-)
+UNSUPPORTED_EXTENSIONS = frozenset("3ds ccd cci cdi cia cxi dol elf mdf mds nsp pkg rar rpx wua wux xci zso".split())
 ROM_EXTENSIONS = (
     CARTRIDGE_EXTENSIONS | ARCHIVE_EXTENSIONS | DISC_EXTENSIONS | RAW_DISC_EXTENSIONS | UNSUPPORTED_EXTENSIONS | {"m3u"}
 )
