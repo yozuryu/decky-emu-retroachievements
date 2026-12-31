@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version goes up
+        type: choice
+        options: [patch, minor, major]
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: bump
+        run: |
+          npm version "$BUMP" --no-git-tag-version --ignore-scripts
+          echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+        env:
+          BUMP: ${{ inputs.bump }}
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  # The only job that can write to the repository, so it runs no code from packages.
+  # It also publishes, because a tag pushed by a workflow does not start another one.
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: plugin
+          path: out
+      - name: Commit and tag the version
+        run: |
+          npm version "$VERSION" --no-git-tag-version --ignore-scripts
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
+          git commit -m "Release v$VERSION" package.json
+          git tag -a "v$VERSION" -m "v$VERSION"
+          # Pushes both or neither. Fails if main has changed since the build.
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"
+      - run: gh release create "v$VERSION" out/*.zip --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

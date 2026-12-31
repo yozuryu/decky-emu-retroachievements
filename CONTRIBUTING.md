@@ -59,10 +59,7 @@ To see how it all fits together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.m
 
 ## Release
 
-Before the first release, remove the "no release yet" note from the README.
+1. On GitHub, open **Actions > Release** and choose **Run workflow**.
+2. Choose `patch` (0.0.1 to 0.0.2), `minor` (0.0.2 to 0.1.0), or `major` (0.1.0 to 1.0.0).
 
-1. Set the new version in `package.json`, and commit it to `main`.
-2. Wait until the build passes.
-3. Push a tag with the same version, such as `v0.1.0`.
-
-GitHub builds the plugin and publishes the zip. If the tag and `package.json` don't match, the release fails.
+It tests and builds the plugin, then commits the new version to `main`, tags it, and publishes the zip. If anything fails before that commit, nothing changes and you can run it again.
