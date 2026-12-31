@@ -13,6 +13,7 @@ The plugin has two halves. The interface is TypeScript and runs inside Steam. Th
 | `src/PlayTime.tsx`                               | Gives the times next to the Play button to `src/steam/playBar.ts`  |
 | `src/gameData.ts`                                | Gives the tabs their data                                          |
 | `src/scan.ts`                                    | Scans all games, also while the menu is closed                     |
+| `src/updates.ts`                                 | Hands a new version to Decky's installer                           |
 | `src/backend.ts`                                 | Every call to the backend, with the types of the answers           |
 | `main.py`                                        | The backend's side of those calls                                  |
 | `py_modules/emu_ra/roms.py`                      | Finds the ROM in a launch command and opens it                     |
@@ -27,6 +28,7 @@ The plugin has two halves. The interface is TypeScript and runs inside Steam. Th
 | `py_modules/emu_ra/identify.py`                  | Puts those together to say which RA game a shortcut launches       |
 | `py_modules/emu_ra/details.py`                   | Asks RA about one game, and turns the answers into the tabs' shape |
 | `py_modules/emu_ra/ra_api.py`                    | Every request to RA, and the limit on them                         |
+| `py_modules/emu_ra/updates.py`                   | Asks GitHub for the latest release                                 |
 | `py_modules/emu_ra/storage.py`                   | The saved account, game lists, and hashes                          |
 
 ## What happens when a game page opens

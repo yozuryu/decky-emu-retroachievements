@@ -14,6 +14,9 @@ export const styles = `
   text-overflow: ellipsis; white-space: nowrap; }
 .emu-ra-account svg { flex-shrink: 0; width: 32px; height: 32px; margin: 6px; color: #e5b143; }
 
+.emu-ra-update { display: flex; justify-content: space-between; padding: 8px 10px; border-left: 3px solid #1a9fff;
+  background: rgba(26, 159, 255, 0.12); font-size: 14px; line-height: 20px; color: #fff; }
+
 .emu-ra-scan-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; background: #060a0e; overflow: hidden; }
 .emu-ra-scan-bar > div { flex: 0 1 0; min-width: 4px; transition: flex-grow 0.2s; }
 .emu-ra-scan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px;

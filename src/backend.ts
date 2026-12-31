@@ -103,6 +103,22 @@ export interface Details {
   times: { beat: number | null; master: number | null };
 }
 
+/** A newer version of the plugin, with what Decky needs to install it. */
+export interface Update {
+  name: string;
+  version: string;
+  address: string;
+  /** The SHA-256 of the zip. */
+  hash: string;
+}
+
+export interface VersionCheck {
+  current: string;
+  update: Update | null;
+  /** Whether GitHub could not be asked. */
+  failed: boolean;
+}
+
 export type SignInResult = { username: string } | { error: ServiceProblem | "unknown-user" };
 
 /**
@@ -139,6 +155,8 @@ export const savedScan = callable<[], { time: number; games: ScannedGame[] } | n
 export const saveScan = callable<[games: ScannedGame[]], number>("save_scan");
 export const savedData = callable<[], { hashes: number; lists: number; bytes: number }>("saved_data");
 export const clearSavedData = callable<[], void>("clear_saved_data");
+/** Looks for a newer version, which asks GitHub at most once a day unless `again` is set. */
+export const checkForUpdate = callable<[again: boolean], VersionCheck>("check_for_update");
 export const logWarning = callable<[message: string], void>("log_warning");
 
 /** The last known details, however old. */

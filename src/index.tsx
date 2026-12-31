@@ -4,6 +4,7 @@ import { PlayTime } from "./PlayTime";
 import { GAMES_ROUTE, GamesPage } from "./panel/GamesPage";
 import { Panel } from "./panel/Panel";
 import { TrophyIcon } from "./panel/TrophyIcon";
+import { stopScan } from "./scan";
 import { connectAchievementsPage } from "./steam/achievementsPage";
 import { addPanels, type PanelPlacement } from "./steam/gamePage";
 import { connectPlayBar } from "./steam/playBar";
@@ -44,6 +45,7 @@ export default definePlugin(() => {
     icon: <TrophyIcon />,
     content: <Panel />,
     onDismount() {
+      stopScan();
       routerHook.removeRoute(GAMES_ROUTE);
       removePanels();
       bar.disconnect();

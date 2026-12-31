@@ -96,6 +96,7 @@ beforeEach(() => {
     sign_in: vi.fn(async () => ({ username: "Player" })),
     sign_out: vi.fn(async () => undefined),
     log_warning: vi.fn(async () => undefined),
+    check_for_update: vi.fn(async () => ({ current: "1.2.3", update: null, failed: false })),
     is_waiting: vi.fn(async () => false),
     saved_scan: vi.fn(async () => null),
     save_scan: vi.fn(async () => 1_800_000_000),
@@ -308,4 +309,28 @@ test("clears the saved data and stays signed in", async () => {
   expect(version()).toBe(before + 1);
   expect(button("Scan Games")).toBeDefined();
   expect(button("Clear").disabled).toBe(true);
+});
+
+test("lets Decky install a new version", async () => {
+  const update = { name: "Plugin", version: "1.3.0", address: "https://github.com/plugin.zip", hash: "abc" };
+  const call = vi.fn(async () => undefined);
+  vi.stubGlobal("DeckyBackend", { call });
+  await open();
+  expect(page.textContent).toContain("Up to date1.2.3");
+  expect(button("Update")).toBeUndefined();
+  expect(backend.calls.check_for_update).toHaveBeenLastCalledWith(false);
+
+  backend.calls.check_for_update = vi.fn(async () => ({ current: "1.2.3", update, failed: false }));
+  await press("Check for Updates");
+  expect(backend.calls.check_for_update).toHaveBeenLastCalledWith(true);
+  expect(page.textContent).toContain("Update available1.3.0");
+  await press("Update");
+  const [address, name, version, hash] = [update.address, update.name, update.version, update.hash];
+  expect(call).toHaveBeenCalledWith("utilities/install_plugin", address, name, version, hash, 2);
+});
+
+test("says when it could not look for a new version", async () => {
+  backend.calls.check_for_update = async () => ({ current: "1.2.3", update: null, failed: true });
+  await open();
+  expect(page.textContent).toContain("Could not check for updates");
 });

@@ -6,11 +6,14 @@ import { AccountCard, SignIn, SignOut } from "./Account";
 import { Games } from "./Games";
 import { SavedData } from "./SavedData";
 import { styles } from "./styles";
+import { UpdateCard, useVersion, Version } from "./Updates";
 
 /** The plugin's page in Decky's menu. */
 export function Panel() {
   const [username, setUsername] = useState<string | null>();
   const scan = useScan();
+  const version = useVersion();
+  const update = version.version?.update;
 
   useEffect(() => {
     getUsername().then(setUsername, (error) => {
@@ -24,16 +27,21 @@ export function Panel() {
   return (
     <>
       <style>{styles}</style>
+      {update && <UpdateCard update={update} disabled={scan.running !== null} />}
       {username ? (
         <>
           <AccountCard username={username} />
           <Games scan={scan} />
           <SavedData scan={scan} />
+          <Version {...version} />
           {/* Last, because a controller starts at the first button. */}
           <SignOut disabled={scan.running !== null} onDone={() => setUsername(null)} />
         </>
       ) : (
-        <SignIn onDone={setUsername} />
+        <>
+          <SignIn onDone={setUsername} />
+          <Version {...version} />
+        </>
       )}
     </>
   );

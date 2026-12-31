@@ -14,3 +14,7 @@ Use [private vulnerability reporting](https://github.com/yozuryu/decky-emu-retro
 ## Your files
 
 The plugin reads the ROMs that your non-Steam games launch. It never changes or uploads them. It asks RetroAchievements for lists of games by system, and for details of the games it recognises. It never sends the names or hashes of your files.
+
+## Updates
+
+When you open the plugin's menu, it asks GitHub for the latest release, at most once a day. GitHub sees your IP address and the plugin's name and version. If you choose to update, Decky downloads the zip from this repository and checks it against the SHA-256 that GitHub reports. Nothing is installed without asking you.

@@ -106,6 +106,12 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - RA asks for `API_GetGameList` answers to be cached for long, so each system's list is kept for a week. If RA cannot be reached, an older list is used.
 - A scan takes one request for each system without a saved list, however many games there are.
 
+## Updates
+
+- Decky only updates plugins from its store. Its installer, `utilities/install_plugin`, takes any address, but is not part of `@decky/api`. `src/updates.ts` calls it the way Decky's own interface does.
+- Decky removes the old version before it checks the hash of the new one. A wrong hash would leave the player without the plugin, so `updates.py` refuses a release that does not look right.
+- To try an update, set an older version in the `package.json` of the installed plugin and restart Decky.
+
 ## Choices that are easy to undo by accident
 
 - Saved details, scans, and hashes carry the plugin's version, and another version does not use them. A new interface could otherwise crash on data of an older shape.

@@ -10,6 +10,7 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
 from emu_ra import ra_api
+from emu_ra.updates import CheckFailed
 
 from .fake_ra import KEY, FakeRa
 
@@ -57,6 +58,14 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         (self.folder / "account.json.tmp").touch()
         await self.plugin.sign_in("player", KEY)
         self.assertEqual(await self.plugin.get_username(), "Player")
+
+    async def test_looks_for_an_update(self) -> None:
+        update = {"version": "1.3.0"}
+        with patch.object(self.main.Updates, "newer", side_effect=[update, CheckFailed("offline")]):
+            found = {"current": "1.2.3", "update": update, "failed": False}
+            self.assertEqual(await self.plugin.check_for_update(False), found)
+            self.assertEqual(await self.plugin.check_for_update(True), {**found, "update": None, "failed": True})
+        self.assertIn("offline", self.log.getvalue())
 
     async def test_the_interface_can_write_to_the_log(self) -> None:
         await self.plugin.log_warning("Something is off")

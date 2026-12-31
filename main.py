@@ -12,16 +12,17 @@ from emu_ra.details import Details
 from emu_ra.identify import Identifier
 from emu_ra.ra_api import KeyRejected, RaApi, RaError, UnknownUser
 from emu_ra.storage import Account, AccountFile, GameLists, Hashes, read_json, write_json
+from emu_ra.updates import CheckFailed, Updates
 
 
 class Plugin:
     def __init__(self) -> None:
-        self._api = RaApi(
-            # Decky's own Python does not know where SteamOS keeps its certificates.
-            ssl.create_default_context(cafile=certifi.where()),
-            # RA asks unofficial clients to say who they are.
-            f"{decky.DECKY_PLUGIN_NAME}/{decky.DECKY_PLUGIN_VERSION}",
-        )
+        # Decky's own Python does not know where SteamOS keeps its certificates.
+        ssl_context = ssl.create_default_context(cafile=certifi.where())
+        # RA asks unofficial clients to say who they are. GitHub wants a name too.
+        user_agent = f"{decky.DECKY_PLUGIN_NAME}/{decky.DECKY_PLUGIN_VERSION}"
+        self._api = RaApi(ssl_context, user_agent)
+        self._updates = Updates(decky.DECKY_PLUGIN_NAME, decky.DECKY_PLUGIN_VERSION, ssl_context, user_agent)
         self._account = AccountFile(Path(decky.DECKY_PLUGIN_SETTINGS_DIR) / "account.json")
         self._data = Path(decky.DECKY_PLUGIN_RUNTIME_DIR)
         self._scan = self._data / "scan.json"
@@ -122,6 +123,16 @@ class Plugin:
         except RaError as error:
             decky.logger.warning("Could not load %s: %s", what, error)
             return {"error": "no-answer"}
+
+    async def check_for_update(self, again: bool) -> dict[str, Any]:
+        """The version that runs, and a newer one if there is one."""
+        answer: dict[str, Any] = {"current": decky.DECKY_PLUGIN_VERSION, "update": None, "failed": False}
+        try:
+            answer["update"] = await asyncio.to_thread(self._updates.newer, again)
+        except CheckFailed as error:
+            decky.logger.warning("Could not look for an update: %s", error)
+            answer["failed"] = True
+        return answer
 
     async def log_warning(self, message: str) -> None:
         decky.logger.warning(message)
