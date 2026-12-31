@@ -58,7 +58,7 @@ Every game ends in exactly one state, and the interface always says which:
 
 - Activity: unlocks by day, by the player and by up to five followed players who have the game's most common achievement.
 - Your Stuff: progress, unlocked and locked achievements, hardcore unlocks marked, one card per set. "View All Achievements" opens Steam's own achievements page, filled with RA's sets.
-- On that page, "Show Global Stats" shows RA's percentages, and "Compare to friends..." offers everyone the player follows. RA is asked for a followed player's progress only when they are picked.
+- On that page, "Show Global Stats" shows RA's percentages, and "Compare to friends..." offers everyone the player follows. RA is asked for a followed player's progress only when they are picked. The player too appears with their RA name and picture there.
 - An unlocked achievement shows the percentage of players who unlocked it the same way: in hardcore mode, or in any mode. On Steam's page this follows the player it is about. Locked achievements show the percentage for any mode.
 - Achievements unlocked in hardcore mode have a golden frame and the word "Hardcore", on that page too, for the player it is about.
 - Community: latest masters, high scores, leaderboards with the player's own entry, comments.

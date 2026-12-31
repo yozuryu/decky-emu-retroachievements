@@ -266,6 +266,7 @@ test("Your Stuff shows progress and opens Steam's page", async () => {
   expect(text()).not.toContain("Title 3");
   await press("View All Achievements");
   expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, {
+    username: "Player",
     sets: all.progress.sets,
     followed: ["Friend", "Other"],
     friends: all.friends.friends,

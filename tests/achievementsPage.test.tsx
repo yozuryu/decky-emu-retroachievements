@@ -73,7 +73,7 @@ const friends: Friend[] = [
 ];
 
 const loadPlayer = vi.fn(async (_username: string): Promise<Friend["sets"]> => []);
-const content = { sets, followed: ["Friend", "Other"], friends, loadPlayer };
+const content = { username: "Player", sets, followed: ["Friend", "Other"], friends, loadPlayer };
 
 const report = vi.fn();
 let cache: QueryClient;
@@ -239,6 +239,29 @@ test("marks what the player on the page unlocked in hardcore", () => {
   expect(styleAt("/library/app/1/achievements/my/individual")).toContain("UserPic/Friend.png");
   for (const path of ["/library/app/2/achievements/my/individual", "/library/app/1", "/library/home"])
     expect(styleAt(path)).toBe("");
+});
+
+test("shows the user's RetroAchievements profile instead of their Steam profile", () => {
+  page?.open(1, content);
+  const { played_ever } = followed();
+  const link = entry("PlayerLinkDetails", played_ever[0].steamid) as { public_data: { sha_digest_avatar: string } };
+  const avatar = (hash: string) => `<img src="https://avatars.steamstatic.com/${hash}.jpg">`;
+  const name = (text: string) => `<span><span>${text}</span></span>`;
+  document.body.innerHTML = `
+    <header>${avatar("own")}</header>
+    <a href="https://steamcommunity.com/id/me/achievements/1">${avatar("own")}${name("Steam name")}</a>
+    <a href="https://steamcommunity.com/profiles/2/achievements/1">${avatar(link.public_data.sha_digest_avatar)}${name("Friend")}</a>
+    <div data-tableindex="0"><img src="${BADGE}">${avatar("own")}</div>`;
+  const rules = styleAt("/library/app/1/achievements/my/individual").split("\n");
+  const targets = (part: string) =>
+    rules
+      .filter((rule) => rule.includes(part))
+      .flatMap((rule) => [...document.querySelectorAll(rule.slice(0, rule.indexOf("{")).replace("::after", ""))]);
+  const [header, column, , , row] = document.querySelectorAll("img");
+  expect(targets("UserPic/Player.png")).toEqual([column, row]);
+  expect(targets("UserPic/Player.png")).not.toContain(header);
+  expect(targets('content: "Player"').map((node) => node.textContent)).toEqual(["Steam name"]);
+  document.body.innerHTML = "";
 });
 
 test("lets our icons through and leaves Steam's alone", () => {

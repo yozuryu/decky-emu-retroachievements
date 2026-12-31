@@ -48,6 +48,9 @@ const STEAM_DEFAULT_AVATAR = "fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb";
 const AVATAR = "#emu-ra-player,";
 const HARDCORE = "#emu-ra-hardcore,";
 const ME = "me";
+// To replace a text of Steam's: hides it without leaving room, and shows ours in the same size.
+const HIDDEN_TEXT = "font-size: 0; line-height: 0;";
+const SHOWN_TEXT = "font-size: 13px; line-height: 17px;";
 const FRIENDS_COUNT = 'a[href*="/friendsthatplay/"]';
 /** In a row of the list: what holds the icon and then the texts, of which the first is the title. */
 const ROW = "[data-tableindex] > div > div:first-child";
@@ -60,6 +63,8 @@ const currentPath = () => mainWindowHistory()?.location.pathname ?? "";
 
 /** What the page shows about one game. */
 export interface PageContent {
+  /** The user's name on RetroAchievements. */
+  username: string;
   sets: AchievementSet[];
   /** The players to compare with. */
   followed: string[];
@@ -84,7 +89,10 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
   }
 
   /** The achievements of each player by set, for each filled app. The player's name here is their number, or ME. */
-  const filled = new Map<number, Pick<PageContent, "sets" | "followed"> & { players: Map<string, AchievementSet[]> }>();
+  const filled = new Map<
+    number,
+    Pick<PageContent, "username" | "sets" | "followed"> & { players: Map<string, AchievementSet[]> }
+  >();
   const accountIds = new Map<string, number>();
   // Steam puts its own address before every icon. Ours already have a full one.
   const patch: Patch = replacePatch(Object.getPrototypeOf(urls), "BuildCachedAchievementIconURL", ([, icon]) =>
@@ -98,20 +106,27 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
   }
 
   /** Marks what the player on the page unlocked in hardcore mode, and gives everyone their own picture. */
-  function styleFor(player: string, followed: number): string {
-    const avatars = [...accountIds].map(([username, accountId]) => {
-      const picture = `https://media.retroachievements.org/UserPic/${encodeURIComponent(username)}.png`;
-      return `img[src*="${AVATAR}${accountId},"] { content: url("${picture}"); }`;
-    });
+  function styleFor(appId: string, player: string, username: string, followed: number): string {
+    const avatars = [...accountIds].map(
+      ([name, accountId]) => `img[src*="${AVATAR}${accountId},"] { ${pictureOf(name)} }`,
+    );
+    // Steam shows the user's own Steam profile. It is used in all of Steam, so it is only covered here. The other
+    // avatars in these places are all marked as a followed player's.
+    const summary = `a[href*="/achievements/${appId}"]`;
+    const myAvatar = `img[src*="/avatars."]:not([src*="${AVATAR}"])`;
+    const myName = `${summary}:has(${myAvatar}) span > span`;
     const icon = `img[src*="${HARDCORE}"][src*=",${player},"]`;
     return [
       `${icon} { ${hardcoreFrame} }`,
       `${ROW} > div:first-child:has(${icon}) + div > div:first-child::after { content: "HARDCORE"; ${hardcoreLabel} }`,
       // Steam calls everyone in the list a friend who plays the game.
       `${FRIENDS_COUNT} { pointer-events: none; }`,
-      `${FRIENDS_COUNT}, ${FRIENDS_COUNT} > span { font-size: 0; }`,
-      `${FRIENDS_COUNT} > span::after { content: "${count(followed, "player")}"; font-size: 13px; }`,
-      `${FRIENDS_COUNT}::after { content: " you follow"; font-size: 13px; white-space: pre; }`,
+      `${FRIENDS_COUNT}, ${FRIENDS_COUNT} > span { ${HIDDEN_TEXT} }`,
+      `${FRIENDS_COUNT} > span::after { content: "${count(followed, "player")}"; ${SHOWN_TEXT} }`,
+      `${FRIENDS_COUNT}::after { content: " you follow"; ${SHOWN_TEXT} white-space: pre; }`,
+      `:is(${summary}, [data-tableindex]) ${myAvatar} { ${pictureOf(username)} }`,
+      `${myName} { ${HIDDEN_TEXT} }`,
+      `${myName}::after { content: "${username}"; ${SHOWN_TEXT} }`,
       ...avatars,
     ].join("\n");
   }
@@ -124,7 +139,7 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     useEffect(() => {
       if (app) putPercentages(Number(appId), friend);
     }, [app, appId, friend]);
-    return app ? <style>{styleFor(friend, app.followed.length)}</style> : null;
+    return app ? <style>{styleFor(appId, friend, app.username, app.followed.length)}</style> : null;
   });
 
   /**
@@ -189,11 +204,11 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     put(["achievements", appId, "globalpercentages"], { percentages: Object.fromEntries(rates) });
   }
 
-  function fill(appId: number, { sets, followed, friends, loadPlayer }: PageContent) {
+  function fill(appId: number, { username: ownName, sets, followed, friends, loadPlayer }: PageContent) {
     const ownId = App.m_CurrentUser.strSteamID;
     // Players who were loaded earlier are still in Steam's cache, so they stay here too.
     const players = filled.get(appId)?.players ?? new Map<string, AchievementSet[]>();
-    filled.set(appId, { sets, followed, players });
+    filled.set(appId, { username: ownName, sets, followed, players });
     players.set(ME, sets);
 
     const known = new Map(friends.map((friend) => [friend.username, friend.sets]));
@@ -252,6 +267,10 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     },
   };
 }
+
+/** A style that shows a player's RetroAchievements picture in place of an image. */
+const pictureOf = (username: string) =>
+  `content: url("https://media.retroachievements.org/UserPic/${encodeURIComponent(username)}.png");`;
 
 /** What a player unlocked, the way Steam keeps it. */
 function userAchievements(appId: number, steamId: string, sets: AchievementSet[], playerSets: AchievementSet[]) {

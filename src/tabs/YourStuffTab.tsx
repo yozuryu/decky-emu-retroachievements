@@ -17,11 +17,12 @@ export function YourStuffTab({ appId, page }: ShortcutGame & { page: Achievement
   const { data: friends } = useDetails("friends", appId, game);
   if (!game || !progress?.sets[0].achievements.length) return null;
 
-  const { sets } = progress;
+  const { username, sets } = progress;
   const openAll =
     page &&
     (() =>
       page.open(appId, {
+        username,
         sets,
         followed: friends?.followed ?? [],
         friends: friends?.friends ?? [],
