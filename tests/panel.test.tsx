@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useAccountVersion } from "../src/account";
 import type { GameStatus } from "../src/backend";
+import { GamesPage } from "../src/panel/GamesPage";
 import { Panel } from "../src/panel/Panel";
 import { forgetScan } from "../src/scan";
 
@@ -36,6 +37,12 @@ vi.mock("@decky/ui", () => {
       ) : (
         <div>{children}</div>
       ),
+    SidebarNavigation: ({ pages }: { pages: { route: string; title: string; content: ReactNode }[] }) =>
+      pages.map(({ route, title, content }) => (
+        <section key={route} title={title} id={route}>
+          {content}
+        </section>
+      )),
     DialogButton: ({ children, disabled, onClick }: { children: ReactNode; disabled: boolean; onClick(): void }) => (
       <button type="button" disabled={disabled} onClick={onClick}>
         {children}
@@ -95,6 +102,7 @@ beforeEach(() => {
     clear_saved_data: vi.fn(async () => undefined),
   };
   steam.shortcuts = [];
+  steam.navigate.mockClear();
   forgetScan();
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -173,6 +181,13 @@ test("scans every game, groups the results and opens a game", async () => {
 
   expect(button("Gamma")).toBeUndefined();
   await press("With achievements");
+  const [[route]] = steam.navigate.mock.calls;
+
+  await act(async () => root.render(<GamesPage />));
+  const lists = [...page.querySelectorAll("section")];
+  expect(lists.map(({ title }) => title)).toEqual(["With achievements", "Not emulated"]);
+  expect(lists[0].textContent).toContain("2 games");
+  expect(lists[0].id).toBe(route);
   await press("Gamma");
   expect(steam.navigate).toHaveBeenCalledWith("/library/app/3");
 });

@@ -40,7 +40,7 @@ Done for cartridge systems:
 - The ROM is found in the shortcut's launch command, also inside a zip, and hashed by RA's rules.
 - The hash is looked up in RA's list of games for that system. Lists are kept for a week.
 - Hashes are saved, so a ROM is read again only after it or the plugin's version changes.
-- "Scan Games" in the menu checks every non-Steam game and groups the results. The scan goes on when the menu closes, can be stopped, and ends early if RA does not answer. The last result is saved.
+- "Scan Games" in the menu checks every non-Steam game and groups the results. Each group opens on a page of its own, as a library can have hundreds of games. The scan goes on when the menu closes, can be stopped, and ends early if RA does not answer. The last result is saved.
 - The menu shows how much is saved and can clear it.
 
 Still to do: disc games, arcade games, 7z files, and a manual RA game id as an override.

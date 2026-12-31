@@ -1,6 +1,7 @@
-import { definePlugin } from "@decky/api";
+import { definePlugin, routerHook } from "@decky/api";
 import { reportProblem } from "./log";
 import { PlayTime } from "./PlayTime";
+import { GAMES_ROUTE, GamesPage } from "./panel/GamesPage";
 import { Panel } from "./panel/Panel";
 import { TrophyIcon } from "./panel/TrophyIcon";
 import { connectAchievementsPage } from "./steam/achievementsPage";
@@ -35,12 +36,15 @@ export default definePlugin(() => {
     reportProblem,
   );
 
+  routerHook.addRoute(GAMES_ROUTE, GamesPage);
+
   return {
     name: "Emu RetroAchievements",
     titleView: <div style={{ fontSize: "17px", whiteSpace: "nowrap" }}>Emu RetroAchievements</div>,
     icon: <TrophyIcon />,
     content: <Panel />,
     onDismount() {
+      routerHook.removeRoute(GAMES_ROUTE);
       removePanels();
       bar.disconnect();
       page?.disconnect();

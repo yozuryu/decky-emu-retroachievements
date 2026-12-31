@@ -26,11 +26,9 @@ export const styles = `
   font-size: 13px; line-height: 18px; color: #dcdedf; }
 .emu-ra-group > :nth-child(2) { flex: 1; }
 .emu-ra-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.emu-ra-arrow { width: 6px; height: 6px; border: solid #8b929a; border-width: 0 2px 2px 0; transform: rotate(-45deg);
-  transition: transform 0.15s; }
-.emu-ra-group.emu-ra-open .emu-ra-arrow { transform: rotate(45deg); }
+.emu-ra-arrow { width: 6px; height: 6px; border: solid #8b929a; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
 .emu-ra-group.gpfocus, .emu-ra-scanned.gpfocus { background: #3d4450; }
-.emu-ra-scanned { padding: 6px 10px 6px 28px; background: rgba(103, 112, 123, 0.1); font-size: 13px; line-height: 17px;
+.emu-ra-scanned { padding: 10px 14px; background: rgba(103, 112, 123, 0.2); font-size: 15px; line-height: 20px;
   color: #dcdedf; }
 .emu-ra-scanned > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
