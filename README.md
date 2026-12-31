@@ -30,11 +30,7 @@ Add an emulated game to Steam and you get a Play button and a mostly blank page.
 
 <img src="docs/images/your-stuff.webp" width="100%" alt="Every set counts. The base game, the subsets, that one weird challenge: they all get a card. Shown with three sets for Pokémon Emerald.">
 
-Your progress lives in **Your Stuff**. Scroll through a row to see what each achievement is for. Anything you unlocked in hardcore gets a gold frame and a "Hardcore" tag.
-
 <img src="docs/images/achievements.webp" width="100%" alt="Just like a Steam game. It’s the real achievements page, shown here with Pokémon Emerald. Search it, sort it, check the global stats.">
-
-Hit **View All Achievements** and you land on the same page your Steam games use.
 
 <img src="docs/images/compare.webp" width="100%" alt="You versus them: 7 of 66 achievements against 3 of 66 in The Minish Cap. Pick anyone you follow and see who’s ahead.">
 
@@ -42,15 +38,11 @@ Hit **View All Achievements** and you land on the same page your Steam games use
 
 <img src="docs/images/community.webp" width="100%" alt="Meet the locals. New masters, top scores, and what people are saying about the game.">
 
-The **Community** tab has the game's leaderboards as well.
-
 <img src="docs/images/game-info.webp" width="100%" alt="Back of the box. Release details, screenshots, and how long it’ll take you, shown with The Minish Cap.">
 
 <img src="docs/images/menu.webp" width="100%" alt="One scan, every game. The plugin’s menu finds out what has achievements without opening each page.">
 
-And **Last Played** and **Play Time**, next to the Play button, come from RetroAchievements too.
-
-About the pictures: they're made from real screenshots with my own progress, but I made up the other players and their comments. The big game art is from [SteamGridDB](https://www.steamgriddb.com). The plugin doesn't add that part.
+Other players and comments in the pictures are made up. Game art is from [SteamGridDB](https://www.steamgriddb.com) and isn't added by the plugin.
 
 ## Install
 
@@ -67,8 +59,6 @@ You'll need Decky Loader 4 and a Steam client from December 2026 or newer.
    ```
 
 To update, just install it again from the same URL.
-
-You won't find this one in the Decky store. It's built using Claude Code, and the store doesn't take plugins written mostly with AI.
 
 ## Set up
 
@@ -108,13 +98,9 @@ If a game page is empty, check its **Activity** tab first. It'll tell you why. A
 | Could not be read   | The file is missing, broken, or not supported yet. The list tells you which.               |
 | Not emulated        | There's no game file in the launch options.                                                |
 
-A few other things you might run into:
-
 - **Play time looks too low.** RetroAchievements only counts time played in an emulator that's signed in to it.
 - **The scan list is out of date.** Hit **Scan Again**.
 - **Everything vanished after a Steam update.** Steam probably changed something on the page. [Open an issue](CONTRIBUTING.md#report-a-bug) and I'll take a look.
-
-The plugin is English only for now.
 
 ## Contributing
 
