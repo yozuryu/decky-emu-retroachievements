@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements: make your console games feel at home on Steam">
+  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements: make your console games feel right at Steam">
 </p>
 
 <p align="center">
@@ -38,11 +38,15 @@ A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](h
 
 <img src="docs/images/achievements.webp" width="100%" alt="Steam’s achievements page for Pokémon Emerald and The Minish Cap">
 
+Games you've mastered get the same 100% banner as on Steam.
+
+<img src="docs/images/mastered.webp" width="100%" alt="Steam’s achievements page for 7th Dragon 2020, mastered with 80 of 80 achievements">
+
 ### Compare
 
-Compare your achievements with anyone you follow on RetroAchievements.
+Compare your achievements with up to three people you follow on RetroAchievements at a time.
 
-<img src="docs/images/compare.webp" width="100%" alt="You versus them: 7 of 66 achievements against 3 of 66 in The Minish Cap">
+<img src="docs/images/compare.webp" width="100%" alt="Four players compared in The Minish Cap, with 7, 55, 3, and 4 of 66 achievements">
 
 ### Activity and Community
 
@@ -62,6 +66,8 @@ Scan all your emulated games from the Decky menu to see which ones have achievem
 
 <img src="docs/images/menu.webp" width="100%" alt="Four games next to the plugin’s menu, which found achievements for all of them">
 
+> 7th Dragon 2020 is only here as an example of a mastered game. PSP games aren't supported yet.
+>
 > Other players and their comments are made up for these pictures. The big game art comes from [SteamGridDB](https://www.steamgriddb.com), not this plugin.
 
 ## Install
