@@ -38,6 +38,8 @@ pnpm run format   # fixes the formatting of everything except Python
 
 You don't need an account to run the tests, and they never contact RetroAchievements (RA).
 
+GitHub runs the same checks on every pull request. It also checks the workflows, looks for known vulnerabilities in new dependencies, and scans the code with CodeQL. Pull requests are squashed into one commit.
+
 ## Try it in Steam
 
 1. Run `pnpm run package` to build `out/Emu-RetroAchievements.zip`.
