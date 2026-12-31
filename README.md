@@ -2,13 +2,13 @@
 
 A [Decky Loader](https://decky.xyz) plugin that brings [RetroAchievements](https://retroachievements.org) to the game pages of emulated games in Steam's Gaming Mode.
 
-**Early development.** It recognises cartridge games. Disc games, arcade games and 7z files are not recognised yet. See [docs/SPEC.md](docs/SPEC.md) for the plan.
+**Early development.** It recognises [cartridge games](#supported-games). Disc games, arcade games, and 7z files are not recognised yet.
 
 For a game it recognises, it fills the tabs of the game page:
 
 - **Activity**: what you and the players you follow unlocked, by day.
 - **Your Stuff**: your progress, unlocked and locked achievements, with a card for each subset. A button opens the full list in Steam's own achievements page, where you can also show global stats and compare with anyone you follow.
-- **Community**: latest masters, high scores, leaderboards and comments.
+- **Community**: latest masters, high scores, leaderboards, and comments.
 - **Game Info**: box art, developer, publisher, genre, release date, usual times to beat and master, and screenshots.
 
 Achievements unlocked in hardcore mode have a golden frame and the word "Hardcore", and show the percentage of players who unlocked them in hardcore mode too.
@@ -46,27 +46,34 @@ The key is saved on your device, and the plugin sends it only to retroachievemen
 
 Results are saved on your device. "Clear" under "Saved data" deletes them. You stay signed in.
 
-## Development
+| Result              | Meaning                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| With achievements   | The game page shows RetroAchievements data.                                                |
+| No achievements yet | RetroAchievements knows the game, but it has no achievements.                              |
+| Unknown version     | RetroAchievements does not know this file. Another version of the game may work.           |
+| Could not be read   | The file is missing, damaged, or of a kind that is not supported yet. The list says which. |
+| Not emulated        | The launch options do not name a game file.                                                |
 
-Requires Node.js 24, pnpm 9 and Python 3.11 or later. Decky 4 runs the plugin on Python 3.14.
+## Supported games
 
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r requirements-dev.txt
-pnpm install
-pnpm run check     # lint, type checks and tests
-pnpm run package   # builds out/Emu-RetroAchievements.zip
-```
+32X, Arcadia 2001, Arduboy, Atari 2600, Atari 7800, Atari Jaguar, Atari Lynx, ColecoVision, Fairchild Channel F, Famicom Disk System, Game Boy, Game Boy Advance, Game Boy Color, Game Gear, Intellivision, Magnavox Odyssey 2, Master System, Mega Drive, Mega Duck, MSX, Neo Geo Pocket, NES, Nintendo 64, Nintendo DS, PC Engine, Pokemon Mini, SG-1000, SNES, Uzebox, Vectrex, Virtual Boy, WASM-4, Watara Supervision, and WonderSwan.
 
-The interface is in `src/`, and everything in it that depends on Steam's private interface is in `src/steam/`. Reading ROMs and talking to RetroAchievements is in `py_modules/emu_ra/`. [docs/NOTES.md](docs/NOTES.md) explains how it works and what a Steam update may break.
+The game file may be in a zip. The plugin finds the file in the game's launch options and tells the system from its extension or folder. Files that end in `.bin` or `.rom` must be in a folder named after the system, with the names that EmuDeck and ES-DE use, such as `roms/genesis`.
 
-To release, set the version in `package.json` and push a matching tag, such as `v0.1.0`.
+## Contribute
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug, build the plugin, and test a change. More about the plugin:
+
+- [What it does](docs/SPEC.md)
+- [How it is built](docs/ARCHITECTURE.md)
+- [What is known about Steam's interface, and what an update may break](docs/NOTES.md)
 
 ## License
 
 [MIT](LICENSE). The build configuration comes from the Decky plugin template (BSD-3-Clause).
 
+The built plugin contains [@decky/api](https://github.com/SteamDeckHomebrew/loader-api) 1.1, which has the LGPL-2.1 license. The zip has a copy of it in `LICENSE.decky-api`.
+
 The skills in `.claude/skills` come from other projects and keep their own licenses, which are in `.claude/skills-licenses`. `skills-lock.json` names the sources.
 
-Not affiliated with Valve, RetroAchievements or Decky Loader.
+This project is not affiliated with Valve, RetroAchievements, or Decky Loader.

@@ -1,8 +1,10 @@
-# Notes: Steam, Decky and RetroAchievements
+# Notes on Steam, Decky, and RetroAchievements
 
-Client 1798075442 (Steam for Mac, public beta), Decky 4.0.1-pre1, `@decky/ui` 5.0.4, React 19.1.1. Checked 2026-12-31.
+The facts the plugin depends on, how each was found, and what a Steam update may break. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the plugin itself works.
 
-Sources used: the running Steam client through its local debug port (`tools/cdp.mjs`), Decky Loader's own source, the official plugin template, and the `@decky/ui` / `@decky/api` packages. No other plugin that touches the game page was read to write this hook.
+Checked on 2026-12-31 with client 1798075442 (Steam for Mac, public beta), Decky 4.0.1-pre1, `@decky/ui` 5.0.4, and React 19.1.1.
+
+Sources used: the running Steam client through its [debug port](../CONTRIBUTING.md#try-it-in-steam), Decky Loader's own source, the official plugin template, and the `@decky/ui` / `@decky/api` packages. No other plugin that touches the game page was read to write this hook.
 
 ## How the hook works
 
@@ -94,11 +96,11 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - Folder names come from the ROM folders of EmuDeck and ES-DE.
 - RA answers 403 to Python's default user agent and 401 to a wrong key. It asks unofficial clients to send a unique, descriptive user agent, so the plugin sends its name and version.
 - RA asks for `API_GetGameList` answers to be cached for long, so each system's list is kept for a week. If RA cannot be reached, an older list is used.
-
 - A scan takes one request for each system without a saved list, however many games there are.
 
 ## Choices that are easy to undo by accident
 
+- Saved details, scans, and hashes carry the plugin's version, and another version does not use them. A new interface could otherwise crash on data of an older shape.
 - "Sign Out" is the last button in the menu, because a controller starts at the first one.
 - The panel's slot is always there for a non-Steam game, even when the panel shows nothing. Steam's content would otherwise be mounted again when the panel appears.
 - The slot's key has the tab's name in it. Without it, a crash in one tab could carry over to another.
@@ -130,8 +132,8 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - A Steam Deck, SteamOS or a physical controller. Focus was driven with real key events.
 - The game page inside the in-game overlay, and Steam's desktop mode.
 
-## Testing on this Mac
+## Decky on a Mac
 
-Run Decky with `LIVE_RELOAD=0`. Otherwise the first plugin install or update can hang it: Decky keeps its file watcher off on macOS, but `_install` in `backend/decky_loader/browser.py` turns it on again. The watcher then reloads the plugin in a loop, Decky stops answering, and the plugin disappears from Steam. Decky's own Example Plugin fails the same way. With `LIVE_RELOAD=0`, updating this plugin from a URL works. Seen with Decky 4.0.1-pre1; not checked on Linux.
+Run Decky with `LIVE_RELOAD=0`. Otherwise the first plugin install or update can hang it. Decky keeps its file watcher off on macOS, but `_install` in `backend/decky_loader/browser.py` turns it on again. The watcher then reloads the plugin in a loop, Decky stops answering, and the plugin disappears from Steam. Decky's own Example Plugin fails the same way. This was seen with Decky 4.0.1-pre1, and not checked on Linux.
 
-While the Mac is locked, Steam shows its screensaver, which blacks out screenshots and swallows key input. The tests cleared the screensaver's in-memory React state; no Steam setting was changed, and a UI reload restores it.
+While the Mac is locked, Steam's screensaver covers the page and takes all key input.
