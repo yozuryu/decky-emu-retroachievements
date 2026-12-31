@@ -81,7 +81,8 @@ class Details:
         if account is None:
             raise RaError("signed out")
         with _expected_answers():
-            return self._unlocked_sets(account, system_id, game_id, username)
+            sets: list[dict[str, Any]] = self._player(account, system_id, game_id, username)["sets"]
+            return sets
 
     def forget(self) -> None:
         shutil.rmtree(self._folder, ignore_errors=True)
@@ -146,12 +147,13 @@ class Details:
             *(_achievement_set(self._api.progress(id, player, account.key), name) for id, name in subsets),
         ]
 
-    def _unlocked_sets(self, account: Account, system_id: int, game_id: int, player: str) -> list[dict[str, Any]]:
+    def _player(self, account: Account, system_id: int, game_id: int, player: str) -> dict[str, Any]:
+        """The time another player spent in a game, and what they unlocked by set."""
         game = self._api.progress(game_id, player, account.key)
         sets = self._sets(account, system_id, game_id, player, game)
         for one in sets:
             one["achievements"] = [item for item in one["achievements"] if item["unlocked"]]
-        return sets
+        return {"username": player, "playtime": game["UserTotalPlaytime"], "sets": sets}
 
     def _friends(self, account: Account, system_id: int, game_id: int) -> Any:
         followed = self._followed_players(account)
@@ -165,10 +167,7 @@ class Details:
         most_common = max(achievements, key=lambda achievement: achievement["rate"])
         unlocks = self._api.unlocks(most_common["id"], account.key)["Unlocks"]
         players = list(dict.fromkeys(unlock["User"] for unlock in unlocks if unlock["User"] in followed))
-        friends = [
-            {"username": player, "sets": self._unlocked_sets(account, system_id, game_id, player)}
-            for player in players[:MOST_FRIENDS]
-        ]
+        friends = [self._player(account, system_id, game_id, player) for player in players[:MOST_FRIENDS]]
         return {"followed": everyone, "played": players, "friends": friends}
 
     def _followed_players(self, account: Account) -> set[str]:

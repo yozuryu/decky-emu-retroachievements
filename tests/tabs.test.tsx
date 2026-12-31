@@ -213,7 +213,11 @@ test("Activity lists unlocks by day and player, newest first", async () => {
     followed: ["Friend"],
     played: ["Friend"],
     friends: [
-      { username: "Friend", sets: [{ id: 7, name: null, achievements: [achievement(3, { unlocked: NOON + 60 })] }] },
+      {
+        username: "Friend",
+        playtime: null,
+        sets: [{ id: 7, name: null, achievements: [achievement(3, { unlocked: NOON + 60 })] }],
+      },
     ],
   };
   answerWith(all);
@@ -258,7 +262,7 @@ test("Activity shows seven achievements of a day, and opens the page of the play
   all.friends = {
     followed: ["Friend"],
     played: ["Friend"],
-    friends: [{ username: "Friend", sets: [{ id: 7, name: null, achievements: unlocked }] }],
+    friends: [{ username: "Friend", playtime: null, sets: [{ id: 7, name: null, achievements: unlocked }] }],
   };
   all.progress.sets[0].achievements = [achievement(1, { unlocked: NOON + DAY })];
   answerWith(all);
@@ -271,6 +275,32 @@ test("Activity shows seven achievements of a day, and opens the page of the play
   expect(steamPage.open).toHaveBeenLastCalledWith(1, expect.objectContaining({ username: "Player" }), undefined);
   await act(async () => rows[1][7].click());
   expect(steamPage.open).toHaveBeenLastCalledWith(1, expect.objectContaining({ username: "Player" }), "Friend");
+});
+
+test("Activity shows who unlocked something in the last two weeks, with their time in the game", async () => {
+  const now = Date.now() / 1000;
+  const friend = (username: string, playtime: number | null, days: number) => ({
+    username,
+    playtime,
+    sets: [{ id: 7, name: null, achievements: [achievement(1, { unlocked: now - days * DAY })] }],
+  });
+  const all = details();
+  const played = ["Old", "Untimed", "Latest", "Unknown"];
+  const friends = [friend("Old", 60, 20), friend("Untimed", null, 1), friend("Latest", 16_560, 0)];
+  all.friends = { followed: played, played, friends };
+  answerWith(all);
+  await open(<ActivityTab {...shortcut} page={null} />);
+  expect(text()).toMatch(
+    /^Friends2 friends have played recentlyLatest4\.6 hrs played · TodayUntimedYesterdayPlayed previouslyActivity/,
+  );
+  const pictures = [...page.querySelectorAll(".emu-ra-picture img")].map((image) => image.getAttribute("src"));
+  expect(pictures.map((address) => address?.match(/(\w+)\.png/)?.[1])).toEqual(["Old", "Unknown"]);
+
+  all.friends = { followed: ["Latest"], played: ["Latest"], friends: friends.slice(2) };
+  await act(async () => gameClosed({ unAppID: 1, bRunning: false }));
+  await act(settle);
+  expect(text()).toContain("1 friend has played recently");
+  expect(text()).not.toContain("Played previously");
 });
 
 test("Activity shows who else played, as pictures that open their profiles", async () => {
@@ -392,7 +422,11 @@ test("asks for nothing when the player moves on at once", async () => {
 test("Your Stuff shows progress and opens Steam's page", async () => {
   const steamPage = { open: vi.fn(), disconnect() {} };
   const all = details();
-  all.friends = { followed: ["Friend", "Other"], played: ["Friend"], friends: [{ username: "Friend", sets: [] }] };
+  all.friends = {
+    followed: ["Friend", "Other"],
+    played: ["Friend"],
+    friends: [{ username: "Friend", playtime: null, sets: [] }],
+  };
   answerWith(all);
   await open(<YourStuffTab {...shortcut} page={steamPage} />);
   expect(text()).toContain("You've unlocked 2/3 (67%)");

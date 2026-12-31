@@ -176,7 +176,7 @@ class DetailsTest(FakeRa):
         }
         friends = self.load("friends")
         self.assertEqual((friends["followed"], friends["played"]), (["Elsewhere", "Friend"], ["Friend"]))
-        self.assertEqual(friends["friends"][0]["username"], "Friend")
+        self.assertEqual((friends["friends"][0]["username"], friends["friends"][0]["playtime"]), ("Friend", 60))
         # The fake answers every set of a player with the same achievements.
         sets = [(one["name"], [item["id"] for item in one["achievements"]]) for one in friends["friends"][0]["sets"]]
         self.assertEqual(sets, [(None, [11]), ("Bonus", [11]), ("Shared", [11])])

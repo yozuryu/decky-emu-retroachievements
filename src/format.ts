@@ -51,6 +51,13 @@ export function fileSize(bytes: number): string {
   return kilobytes < 1024 ? `${number(kilobytes)} KB` : `${number(Math.round(kilobytes / 102.4) / 10)} MB`;
 }
 
+/** "69 mins", "4.6 hrs" */
+export function hours(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 120) return `${minutes} ${minutes === 1 ? "min" : "mins"}`;
+  return `${number(Math.round(minutes / 6) / 10)} hrs`;
+}
+
 export function duration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   return minutes < 60 ? count(minutes, "minute") : count(Math.round(minutes / 6) / 10, "hour");

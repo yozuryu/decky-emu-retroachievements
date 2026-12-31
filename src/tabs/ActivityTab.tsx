@@ -1,7 +1,7 @@
 import { Focusable, Spinner } from "@decky/ui";
 import { type ReactNode, useState } from "react";
 import type { Achievement, Details } from "../backend";
-import { count, day, number, percent } from "../format";
+import { count, day, hours, number, percent } from "../format";
 import { type PanelStatus, useDetails, useGameStatus } from "../gameData";
 import { shownRate } from "../markers";
 import type { AchievementsPage } from "../steam/achievementsPage";
@@ -12,6 +12,7 @@ import { Avatar, Badge, Button, HardcoreLabel, openSite, Readable, Section, Tab 
 const ENTRIES_AT_FIRST = 6;
 const UNLOCKS_PER_ENTRY = 7; // like Steam
 const SUMMARY_DAYS = 3; // like Steam
+const RECENT_DAYS = 14; // like Steam
 const MOST_PICTURES = 30; // what fits in one row
 
 /** Recent unlocks by the player and the players they follow. Also says so when the game has no data to show. */
@@ -38,7 +39,7 @@ export function ActivityTab({ appId, name, page }: ShortcutGame & { page: Achiev
   return (
     <Tab>
       <PostGameSummary progress={progress} open={open && (() => open())} />
-      {friends && friends.played.length > 0 && <Friends played={friends.played} />}
+      {friends && friends.played.length > 0 && <Friends {...friends} />}
       <Feed entries={feed(progress, friends)} me={progress.username} open={open} />
       {outdated && <div className="emu-ra-note">RetroAchievements did not answer, so this may not be up to date.</div>}
     </Tab>
@@ -77,26 +78,67 @@ function PostGameSummary({ progress, open }: { progress: Details["progress"]; op
   );
 }
 
-/** Like Steam's: only pictures, which open the player's profile. */
-const Friends = ({ played }: { played: string[] }) => (
-  <Section heading="Friends">
-    <div className="emu-ra-column-label">Played previously</div>
-    <Focusable className="emu-ra-card emu-ra-pictures" flow-children="row">
-      {played.slice(0, MOST_PICTURES).map((username) => (
-        <Focusable
-          key={username}
-          className="emu-ra-picture"
-          onActivate={() => openSite(`user/${encodeURIComponent(username)}`)}
-          onOKActionDescription="View Profile"
-        >
-          <Avatar username={username} />
-        </Focusable>
-      ))}
-      {played.length > MOST_PICTURES && (
-        <div className="emu-ra-picture emu-ra-more">+{number(played.length - MOST_PICTURES)}</div>
+/**
+ * Like Steam's: those who played lately with their times, and only pictures of the others.
+ * RetroAchievements does not list who played a game lately, so the last unlock counts.
+ */
+function Friends({ played, friends }: Details["friends"]) {
+  const since = Date.now() / 1000 - RECENT_DAYS * 24 * 60 * 60;
+  const recent = friends
+    .map((friend) => ({
+      ...friend,
+      last: Math.max(0, ...friend.sets.flatMap((set) => set.achievements.map(({ unlocked }) => Number(unlocked)))),
+    }))
+    .filter(({ last }) => last > since)
+    .sort((a, b) => b.last - a.last);
+  const others = played.filter((username) => !recent.some((friend) => friend.username === username));
+  return (
+    <Section heading="Friends">
+      {recent.length > 0 && (
+        <>
+          <div className="emu-ra-column-label">
+            {recent.length === 1 ? "1 friend has" : `${recent.length} friends have`} played recently
+          </div>
+          <Focusable className="emu-ra-row emu-ra-card emu-ra-players" flow-children="row">
+            {recent.map(({ username, playtime, last }) => (
+              <Profile key={username} username={username} className="emu-ra-player">
+                <div>
+                  <div className="emu-ra-player-name">{username}</div>
+                  <div className="emu-ra-player-time">
+                    {[playtime && `${hours(playtime)} played`, day(last)].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+              </Profile>
+            ))}
+          </Focusable>
+        </>
       )}
-    </Focusable>
-  </Section>
+      {others.length > 0 && (
+        <>
+          <div className="emu-ra-column-label">Played previously</div>
+          <Focusable className="emu-ra-card emu-ra-pictures" flow-children="row">
+            {others.slice(0, MOST_PICTURES).map((username) => (
+              <Profile key={username} username={username} className="emu-ra-picture" />
+            ))}
+            {others.length > MOST_PICTURES && (
+              <div className="emu-ra-picture emu-ra-more">+{number(others.length - MOST_PICTURES)}</div>
+            )}
+          </Focusable>
+        </>
+      )}
+    </Section>
+  );
+}
+
+const Profile = ({ username, className, children }: { username: string; className: string; children?: ReactNode }) => (
+  <Focusable
+    className={className}
+    onActivate={() => openSite(`user/${encodeURIComponent(username)}`)}
+    onOKActionDescription="View Profile"
+  >
+    <Avatar username={username} />
+    {children}
+  </Focusable>
 );
 
 interface Entry {

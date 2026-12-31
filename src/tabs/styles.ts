@@ -52,6 +52,12 @@ export const styles = `
 .emu-ra-pictures { display: flex; padding: 10px; margin-bottom: 8px; }
 .emu-ra-picture { width: 36px; height: 36px; box-sizing: border-box; padding: 3px; }
 .emu-ra-picture .emu-ra-avatar { display: block; width: 30px; height: 30px; }
+.emu-ra-row.emu-ra-players { margin: 0 0 8px; padding: 10px; scroll-padding: 0 10px; }
+.emu-ra-player { display: flex; align-items: center; flex-shrink: 0; gap: 8px; min-width: 194px; margin-right: 10px;
+  padding: 6px; }
+.emu-ra-player.gpfocus { background: rgba(172, 178, 201, 0.14); }
+.emu-ra-player-name { font-size: 16px; line-height: 18px; color: #b8bcbf; }
+.emu-ra-player-time { font-size: 12px; line-height: 15px; color: #808080; white-space: nowrap; }
 .emu-ra-more { font-size: 13px; line-height: 30px; text-align: center; color: #fff; background: #0e141b; }
 .emu-ra-person { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #8a8a8a; }
 .emu-ra-name { color: #b3dfff; font-size: 15px; }

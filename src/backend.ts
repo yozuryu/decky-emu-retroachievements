@@ -48,6 +48,7 @@ export interface AchievementSet {
 /** A player the user follows. */
 export interface Friend {
   username: string;
+  playtime: number | null;
   /** Holds only the achievements this player has. */
   sets: AchievementSet[];
 }

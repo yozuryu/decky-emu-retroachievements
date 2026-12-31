@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { date, day, duration, fileSize, moment, number, releaseDate } from "../src/format";
+import { date, day, duration, fileSize, hours, moment, number, releaseDate } from "../src/format";
 
 vi.mock("@decky/ui", () => {
   const variables = [undefined, { COUNTRY: "FR" }, { LANGUAGE: "german" }, { COUNTRY: "GB", LANGUAGE: "english" }];
@@ -61,4 +61,15 @@ test("picks a fitting unit", () => {
   expect(duration(59 * 60)).toBe("59 minutes");
   expect(duration(90 * 60)).toBe("1.5 hours");
   expect(number(1234.5)).toBe("1,234.5");
+});
+
+test("writes the time in a game like Steam's list of friends", () => {
+  expect([0, 60, 4140, 7140, 7200, 16_560].map(hours)).toEqual([
+    "0 mins",
+    "1 min",
+    "69 mins",
+    "119 mins",
+    "2 hrs",
+    "4.6 hrs",
+  ]);
 });

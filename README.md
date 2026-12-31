@@ -51,7 +51,7 @@ Compare your achievements with up to three people you follow on RetroAchievement
 
 ### Activity and Community
 
-Recent unlocks from you and the people you follow, plus the latest masters, high scores, leaderboards, and comments.
+See what you unlocked in the last few days, and what the people you follow are up to. There are also the latest masters, high scores, leaderboards, and comments.
 
 <img src="docs/images/activity-community.webp" width="100%" alt="The Activity and Community tabs of The Minish Cap">
 

@@ -68,6 +68,7 @@ const sets = [
 const friends: Friend[] = [
   {
     username: "Friend",
+    playtime: null,
     sets: [
       { id: 7, name: null, achievements: [achievement(1, 500), achievement(2, 600, true)] },
       { id: 8, name: "Bonus", achievements: [] },
