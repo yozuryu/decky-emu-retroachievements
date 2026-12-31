@@ -4,12 +4,12 @@ import { useEffect, useReducer, useState } from "react";
 import { useAccountVersion } from "./account";
 import { type Details, type GameStatus, identify, loadDetails, type RaGame, savedDetails } from "./backend";
 import { reportProblem } from "./log";
-import { getLaunchCommand, onGameClosed } from "./steam/shortcut";
+import { getLaunchCommand, isOnAnotherDevice, onGameClosed } from "./steam/shortcut";
 
 /** Flicking past a game should not ask RetroAchievements for anything. */
 const SETTLE_MS = 400;
 
-export type PanelStatus = GameStatus | { state: "checking" | "failed" };
+export type PanelStatus = GameStatus | { state: "checking" | "failed" | "elsewhere" };
 
 const remembered = new Map<string, unknown>();
 
@@ -30,6 +30,7 @@ export function useGameStatus(appId: number): PanelStatus {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `remember` is new on each render, and a new account needs a new answer
   useEffect(() => {
+    if (isOnAnotherDevice(appId)) return remember({ state: "elsewhere" });
     let wanted = true;
     getLaunchCommand(appId)
       .then(identify)
@@ -48,14 +49,15 @@ export function useGameStatus(appId: number): PanelStatus {
   return status ?? { state: "checking" };
 }
 
-/** The matching game, once it is known. */
-export function useGame(appId: number): RaGame | undefined {
-  const status = useGameStatus(appId);
-  return "game" in status ? status.game : undefined;
-}
+/** The RetroAchievements game, once it is known. */
+export const gameOf = (status: PanelStatus): RaGame | undefined => ("game" in status ? status.game : undefined);
 
-/** One part of the game's details. `outdated` means that newer ones could not be loaded. */
-export function useDetails<Part extends keyof Details>(part: Part, appId: number, game: RaGame | undefined) {
+/**
+ * One part of the game's details. `outdated` means that newer ones could not be loaded,
+ * and `loading` that there are none to show yet.
+ */
+export function useDetails<Part extends keyof Details>(part: Part, appId: number, status: PanelStatus) {
+  const game = gameOf(status);
   const accountVersion = useAccountVersion();
   const [data, remember] = useRemembered<Details[Part]>(`${part}/${accountVersion}/${game?.id}`);
   const [outdated, setOutdated] = useState(false);
@@ -95,5 +97,5 @@ export function useDetails<Part extends keyof Details>(part: Part, appId: number
     };
   }, [part, game?.id, accountVersion, timesClosed]);
 
-  return { data, outdated };
+  return { data, outdated, loading: status.state === "checking" || (game !== undefined && !data && !outdated) };
 }

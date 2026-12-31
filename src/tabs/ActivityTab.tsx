@@ -1,4 +1,4 @@
-import { Focusable } from "@decky/ui";
+import { Focusable, Spinner } from "@decky/ui";
 import { useState } from "react";
 import type { Achievement, Details } from "../backend";
 import { day, number } from "../format";
@@ -13,16 +13,18 @@ const MOST_PICTURES = 30; // what fits in one row
 /** Recent unlocks by the player and the players they follow. Also says so when the game has no data to show. */
 export function ActivityTab({ appId, name }: ShortcutGame) {
   const status = useGameStatus(appId);
-  const game = "game" in status ? status.game : undefined;
-  const { data: progress, outdated } = useDetails("progress", appId, game);
-  const { data: friends } = useDetails("friends", appId, game);
+  const { data: progress, outdated, loading } = useDetails("progress", appId, status);
+  const { data: friends } = useDetails("friends", appId, status);
 
   if (!progress?.sets[0].achievements.length) {
     const { title = name, text } = describe(status, outdated);
     return (
       <Tab>
         <Section heading={title}>
-          <Readable className="emu-ra-card emu-ra-body emu-ra-text">{text}</Readable>
+          <Readable className="emu-ra-card emu-ra-body emu-ra-text">
+            {loading && <Spinner />}
+            {text}
+          </Readable>
         </Section>
       </Tab>
     );
@@ -150,6 +152,8 @@ function describe(status: PanelStatus, failed: boolean): { title?: string; text:
       return { text: "Sign in to RetroAchievements in this plugin's Decky menu to see achievements." };
     case "not-a-rom":
       return { text: "This does not look like an emulated game." };
+    case "elsewhere":
+      return { text: "This game is on another device." };
     case "failed":
       return { text: "Something went wrong. The details are in the plugin's log." };
   }

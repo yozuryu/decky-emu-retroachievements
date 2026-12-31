@@ -2,14 +2,31 @@
 
 const ANSWER_MS = 5_000;
 
-interface AppStore {
-  allApps: { appid: number; display_name: string; BIsShortcut(): boolean }[];
+interface App {
+  appid: number;
+  display_name: string;
+  BIsShortcut(): boolean;
+  /** The devices that have the game. */
+  per_client_data?: { clientid: string }[];
 }
 
-/** Every non-Steam game in the library, by name. */
+interface AppStore {
+  allApps: App[];
+  GetAppOverviewByAppID(appId: number): App | null;
+}
+
+const THIS_DEVICE = "0";
+const store = () => appStore as unknown as AppStore;
+const isOnlyElsewhere = (app: App | null) =>
+  app?.per_client_data?.every(({ clientid }) => clientid !== THIS_DEVICE) ?? false;
+
+/** Whether Steam shows a non-Steam game only because another device of the player has it. */
+export const isOnAnotherDevice = (appId: number) => isOnlyElsewhere(store().GetAppOverviewByAppID(appId));
+
+/** Every non-Steam game on this device, by name. */
 export const listShortcuts = () =>
-  [...(appStore as unknown as AppStore).allApps]
-    .filter((app) => app.BIsShortcut())
+  [...store().allApps]
+    .filter((app) => app.BIsShortcut() && !isOnlyElsewhere(app))
     .map((app) => ({ appId: app.appid, name: app.display_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
 

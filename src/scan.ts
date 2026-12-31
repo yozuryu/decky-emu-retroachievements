@@ -23,6 +23,9 @@ export interface Progress {
   waiting: boolean;
 }
 
+/** How a scan ended by itself. */
+export type ScanEnd = Pick<Scan, "games" | "problem">;
+
 const WAITING_CHECK_MS = 1_000;
 
 const NOTHING: Scan = { games: [], time: null, running: null, problem: null };
@@ -53,11 +56,13 @@ export const forgetScan = () => update(NOTHING);
 /** Stops at once. The backend still finishes the game it is checking, and keeps its hash. */
 export const stopScan = () => stop?.();
 
-export async function startScan() {
-  if (scan.running) return;
+/** Gives null if the player stopped it. */
+export async function startScan(): Promise<ScanEnd | null> {
+  if (scan.running) return null;
   const shortcuts = listShortcuts();
   const found: ScannedGame[] = [];
   let problem: ServiceProblem | null = null;
+  let interrupted = false;
 
   const stopped = new Promise<null>((resolve) => {
     stop = () => resolve(null);
@@ -67,7 +72,10 @@ export async function startScan() {
   for (const { appId, name } of shortcuts) {
     update({ running: { games: [...found], total: shortcuts.length, name, waiting: false }, problem: null });
     const status = await Promise.race([check(appId), stopped]);
-    if (!status || status.state === "signed-out") break;
+    if (!status || status.state === "signed-out") {
+      interrupted = true;
+      break;
+    }
     if (status.state === "unavailable") {
       problem = status.reason; // it would be the same for the others
       break;
@@ -81,6 +89,7 @@ export async function startScan() {
   const games = shortcuts.flatMap(({ appId }) => latest.get(appId) ?? []);
   update({ games, running: null, problem });
   if (found.length > 0) update({ time: await saveScan(games) });
+  return interrupted ? null : { games, problem };
 }
 
 async function showWaiting() {

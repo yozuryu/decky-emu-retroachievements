@@ -89,7 +89,7 @@ When there's a new version, an **Update** button shows up at the top of the plug
 3. Open the plugin in Decky's menu, enter your username and key, and hit **Sign In**.
 4. Open one of your emulated games.
 
-Games get checked when you open their page. If you'd rather do them all in one go, use **Scan Games** in the menu.
+Games get checked when you open their page. If you'd rather do them all in one go, use **Scan Games** in the menu. You'll get a notification when it's done.
 
 Your key stays on your device and only ever goes to retroachievements.org. More on that in [SECURITY.md](SECURITY.md).
 
@@ -130,6 +130,7 @@ If a game page is empty, check its **Activity** tab first. It'll tell you why. A
 
 - **Play time looks too low.** RetroAchievements only counts time played in an emulator that's signed in to it.
 - **The scan list is out of date.** Hit **Scan Again**.
+- **A game isn't in the scan.** Steam also lists games from your other devices. The scan only checks the ones on this device.
 - **Everything vanished after a Steam update.** Steam probably changed something on the page. [Open an issue](CONTRIBUTING.md#report-a-bug).
 
 ## FAQ

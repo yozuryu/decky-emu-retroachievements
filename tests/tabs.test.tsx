@@ -26,6 +26,7 @@ vi.mock("@decky/api", () => ({
 }));
 vi.mock("@decky/ui", () => ({
   findVar: () => undefined,
+  Spinner: () => <progress />,
   Focusable: ({ children, onActivate, onGamepadFocus, className }: Record<string, never>) => (
     // biome-ignore lint/a11y: a stand-in
     <div className={className} onClick={onActivate} onMouseOver={onGamepadFocus}>
@@ -95,6 +96,7 @@ const details = (): Details => ({
 
 const unregister = vi.fn();
 let answers: boolean;
+let devices: string[];
 type Lifetime = { unAppID: number; bRunning: boolean };
 const lifetimeListeners = new Set<(change: Lifetime) => void>();
 const gameClosed = (change: Lifetime) => {
@@ -125,6 +127,10 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   answers = true;
   unregister.mockReset();
+  devices = ["0"];
+  vi.stubGlobal("appStore", {
+    GetAppOverviewByAppID: () => ({ per_client_data: devices.map((clientid) => ({ clientid })) }),
+  });
   vi.stubGlobal("SteamClient", {
     Apps: {
       RegisterForAppDetails(appId: number, callback: (details: object) => void) {
@@ -177,6 +183,14 @@ test.each<[string, GameStatus, string[]]>([
   for (const expected of texts) expect(text()).toContain(expected);
   expect(backend.identify).toHaveBeenCalledExactlyOnceWith('"/emu" "/roms/1.nes"');
   expect(unregister).toHaveBeenCalledOnce();
+});
+
+test("Activity says so when only another device has the game", async () => {
+  devices = ["123"];
+  backend.identify = vi.fn();
+  await open(<ActivityTab {...shortcut} />);
+  expect(text()).toContain("another device");
+  expect(backend.identify).not.toHaveBeenCalled();
 });
 
 test("the other tabs stay as Steam made them when there is no matching game", async () => {
@@ -237,6 +251,53 @@ test("shows the last known details first, then newer ones", async () => {
   await act(async () => answer({ data: details().progress }));
   expect(text()).toContain("Player achieved");
   expect(text()).not.toContain("Old");
+});
+
+test("every tab says that it is loading until there is something to show", async () => {
+  const tabs = [
+    <ActivityTab key="activity" {...shortcut} />,
+    <YourStuffTab key="achievements" {...shortcut} page={null} />,
+    <CommunityTab key="community" {...shortcut} />,
+    <GameInfoTab key="info" {...shortcut}>
+      Steam's text
+    </GameInfoTab>,
+  ];
+  let identified: (status: GameStatus) => void = () => {};
+  backend.identify = () => new Promise((resolve) => (identified = resolve));
+  let load = () => {};
+  const all = details();
+  const ready = new Promise<void>((resolve) => (load = resolve));
+  backend.load = async (part) => ready.then(() => ({ data: all[part as keyof Details] }));
+
+  for (const tab of tabs) {
+    accountChanged(); // so that nothing is remembered from the tab before
+    await open(tab);
+    expect(page.querySelectorAll("progress"), "while the file is read").toHaveLength(1);
+    await act(async () => identified(matched));
+    await act(settle);
+    if (tab === tabs[0]) expect(text()).toContain("Loading achievements...");
+    expect(page.querySelectorAll("progress"), "while RetroAchievements is asked").toHaveLength(1);
+  }
+  expect(text()).not.toContain("Steam's text");
+  await act(async () => load());
+  await act(settle);
+  expect(page.querySelector("progress")).toBeNull();
+  expect(text()).toContain("Homebrew Deluxe");
+});
+
+test("no tab keeps loading when RetroAchievements does not answer", async () => {
+  backend.load = async () => ({ error: "no-answer" });
+  await open(
+    <>
+      <ActivityTab {...shortcut} />
+      <YourStuffTab {...shortcut} page={null} />
+      <CommunityTab {...shortcut} />
+      <GameInfoTab {...shortcut}>Steam's text</GameInfoTab>
+    </>,
+  );
+  expect(page.querySelector("progress")).toBeNull();
+  expect(text()).toContain("did not answer");
+  expect(text()).toContain("Steam's text");
 });
 
 test("says when the details may be out of date", async () => {

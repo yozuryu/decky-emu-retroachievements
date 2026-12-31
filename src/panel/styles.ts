@@ -14,6 +14,10 @@ export const styles = `
   text-overflow: ellipsis; white-space: nowrap; }
 .emu-ra-account svg { flex-shrink: 0; width: 32px; height: 32px; margin: 6px; color: #e5b143; }
 
+button.emu-ra-eye.emu-ra-eye { align-self: stretch; display: flex; width: auto; min-width: 0; padding: 10px;
+  border-start-start-radius: 0; border-end-start-radius: 0; }
+.emu-ra-eye svg { height: 20px; margin: auto; }
+
 .emu-ra-update { display: flex; justify-content: space-between; padding: 8px 10px; border-left: 3px solid #1a9fff;
   background: rgba(26, 159, 255, 0.12); font-size: 14px; line-height: 20px; color: #fff; }
 
@@ -22,6 +26,7 @@ export const styles = `
 .emu-ra-scan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px;
   color: #dcdedf; }
 .emu-ra-scan-head b { font-size: 22px; line-height: 26px; color: #fff; }
+.emu-ra-spinner { align-self: center; width: 20px; height: 20px; color: #1a9fff; }
 .emu-ra-scan-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .emu-ra-groups { display: flex; flex-direction: column; gap: 2px; }
 .emu-ra-group { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(103, 112, 123, 0.2);

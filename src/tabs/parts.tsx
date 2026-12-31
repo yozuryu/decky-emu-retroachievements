@@ -1,5 +1,5 @@
 // Pieces shared by the tabs, shaped like Steam's.
-import { DialogButton, Focusable, Navigation } from "@decky/ui";
+import { DialogButton, Focusable, Navigation, Spinner } from "@decky/ui";
 import type { ComponentProps, ReactNode } from "react";
 import type { Achievement } from "../backend";
 import { isHardcore } from "../hardcore";
@@ -25,6 +25,15 @@ export const Section = ({ heading, children }: { heading: string; children: Reac
     <div className="emu-ra-heading">{heading}</div>
     {children}
   </div>
+);
+
+/** A tab without anything to show yet. The spinner appears after a moment, so that a short wait does not flash. */
+export const LoadingTab = ({ before }: { before?: boolean }) => (
+  <Tab before={before}>
+    <div className="emu-ra-loading" role="status" aria-label="Loading">
+      <Spinner />
+    </div>
+  </Tab>
 );
 
 export const Button = ({ children, onClick }: { children: ReactNode; onClick(): void }) => (

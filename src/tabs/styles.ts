@@ -9,6 +9,11 @@ export const styles = `
 .emu-ra-cards { display: flex; flex-direction: column; gap: 8px; }
 .emu-ra-body { padding: 14px 10px 10px; }
 .emu-ra-text { font-size: 16px; color: #8b929a; overflow-wrap: anywhere; }
+.emu-ra-text svg { width: 20px; height: 20px; margin-right: 10px; vertical-align: -4px; }
+.emu-ra-loading { display: flex; justify-content: center; padding: 40px 0; color: #8b929a;
+  animation: emu-ra-appear 0.2s 0.3s both; }
+.emu-ra-loading svg { width: 40px; height: 40px; }
+@keyframes emu-ra-appear { from { opacity: 0; } }
 .emu-ra-note { font-size: 13px; color: #8b929a; }
 .emu-ra-label { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #b8bcbf; }
 .emu-ra-avatar { width: 31px; height: 31px; flex-shrink: 0; }

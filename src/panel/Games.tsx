@@ -1,14 +1,33 @@
-import { Focusable } from "@decky/ui";
+import { toaster } from "@decky/api";
+import { Focusable, Spinner } from "@decky/ui";
 import { count, moment, number } from "../format";
 import { reportProblem } from "../log";
-import { type Progress, type Scan, startScan, stopScan } from "../scan";
+import { type Progress, type Scan, type ScanEnd, startScan, stopScan } from "../scan";
 import { openGames } from "./GamesPage";
 import { groupByOutcome, groupGames } from "./groups";
 import { Button, Note, PROBLEMS, Problem, Section } from "./parts";
+import { TrophyIcon } from "./TrophyIcon";
 
 const scanAll = () => {
-  startScan().catch((error) => reportProblem("The scan failed.", error));
+  startScan()
+    .then((end) => end && notify(end))
+    .catch((error) => reportProblem("The scan failed.", error));
 };
+
+/** The menu may be closed by now. */
+function notify({ games, problem }: ScanEnd) {
+  const { groups, known } = groupGames(games);
+  toaster.toast({
+    title: problem ? "Scan stopped" : "Scan finished",
+    body: problem ? PROBLEMS[problem] : `${number(countMatched(groups))} of ${count(known, "game")} with achievements`,
+    logo: (
+      <div style={{ display: "grid", placeItems: "center", height: "100%", fontSize: "28px", color: "#e5b143" }}>
+        <TrophyIcon />
+      </div>
+    ),
+    onClick: () => groups.length > 0 && openGames(groups[0].id),
+  });
+}
 
 /** Shows which games RetroAchievements knows, and scans them. */
 export function Games({ scan: { games, time, running, problem } }: { scan: Scan }) {
@@ -39,6 +58,7 @@ function Running({ games, total, name, waiting }: Progress) {
         <span>
           <b>{number(games.length)}</b> of {number(total)} scanned
         </span>
+        <Spinner className="emu-ra-spinner" />
       </div>
       <Bar groups={groups} left={total - games.length} />
       <Note>
@@ -59,13 +79,14 @@ function Running({ games, total, name, waiting }: Progress) {
 
 type Groups = ReturnType<typeof groupByOutcome>;
 
+const countMatched = (groups: Groups) => groups.find(({ id }) => id === "matched")?.games.length ?? 0;
+
 function Results({ groups, known }: { groups: Groups; known: number }) {
   return (
     <>
       <div className="emu-ra-scan-head">
         <span>
-          <b>{number(groups.find(({ id }) => id === "matched")?.games.length ?? 0)}</b> of {number(known)} with
-          achievements
+          <b>{number(countMatched(groups))}</b> of {number(known)} with achievements
         </span>
       </div>
       <Bar groups={groups} />

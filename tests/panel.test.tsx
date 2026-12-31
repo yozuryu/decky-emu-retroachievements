@@ -8,7 +8,11 @@ import { Panel } from "../src/panel/Panel";
 import { forgetScan } from "../src/scan";
 
 const backend = vi.hoisted(() => ({ calls: {} as Record<string, (...args: unknown[]) => Promise<unknown>> }));
-const steam = vi.hoisted(() => ({ shortcuts: [] as { appId: number; name: string }[], navigate: vi.fn() }));
+const steam = vi.hoisted(() => ({
+  shortcuts: [] as { appId: number; name: string }[],
+  navigate: vi.fn(),
+  toast: vi.fn<(toast: { title: string; body: string; onClick(): void }) => void>(),
+}));
 
 vi.mock("../src/steam/shortcut", () => ({
   listShortcuts: () => steam.shortcuts,
@@ -21,6 +25,7 @@ vi.mock("@decky/api", () => ({
     (method: string) =>
     (...args: unknown[]) =>
       backend.calls[method](...args),
+  toaster: { toast: steam.toast },
 }));
 
 vi.mock("@decky/ui", () => {
@@ -28,6 +33,7 @@ vi.mock("@decky/ui", () => {
   return {
     findVar: () => undefined,
     PanelSection: Group,
+    Spinner: () => <progress />,
     Navigation: { CloseSideMenus: vi.fn(), Navigate: steam.navigate },
     Focusable: ({ children, onActivate }: { children?: ReactNode; onActivate?(): void }) =>
       onActivate ? (
@@ -43,17 +49,27 @@ vi.mock("@decky/ui", () => {
           {content}
         </section>
       )),
-    DialogButton: ({ children, disabled, onClick }: { children: ReactNode; disabled: boolean; onClick(): void }) => (
-      <button type="button" disabled={disabled} onClick={onClick}>
+    DialogButton: ({ children, ...props }: { children: ReactNode; disabled: boolean; onClick(): void }) => (
+      <button type="button" {...props}>
         {children}
       </button>
     ),
     // Like Steam's: `type` reaches the input, `bIsPassword` does nothing.
-    TextField: (props: { type?: string; value: string; onChange: ChangeEventHandler<HTMLInputElement> }) => (
-      <input type={props.type ?? "text"} value={props.value} onChange={props.onChange} />
+    TextField: ({ type = "text", value, onChange, inlineControls }: TextFieldProps) => (
+      <>
+        <input type={type} value={value} onChange={onChange} />
+        {inlineControls}
+      </>
     ),
   };
 });
+
+interface TextFieldProps {
+  type?: string;
+  value: string;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  inlineControls?: ReactNode;
+}
 
 const KEY = "secret-key";
 const Version = () => <i>{useAccountVersion()}</i>;
@@ -105,6 +121,7 @@ beforeEach(() => {
   };
   steam.shortcuts = [];
   steam.navigate.mockClear();
+  steam.toast.mockClear();
   forgetScan();
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -139,6 +156,19 @@ test("sends the key in a form that does not show when it is printed", async () =
   const args = vi.mocked(backend.calls.sign_in).mock.calls[0];
   expect(JSON.stringify(args)).toBe(JSON.stringify(["player", KEY]));
   expect(String(args)).toBe("player,[object Object]");
+});
+
+test("hides the key until the player asks to see it", async () => {
+  await open();
+  await type("password", KEY);
+  const field = page.querySelector("input[type=password]") as HTMLInputElement;
+  const eye = page.querySelector("[aria-label='Show Key']") as HTMLButtonElement;
+  await act(async () => eye.click());
+  expect(field.type).toBe("text");
+  expect(field.value).toBe(KEY);
+  expect(eye.getAttribute("aria-label")).toBe("Hide Key");
+  await act(async () => eye.click());
+  expect(field.type).toBe("password");
 });
 
 test("explains a refused key and lets the player correct it", async () => {
@@ -218,6 +248,26 @@ test("fills in the results during a scan, also after the menu was closed", async
   expect(page.textContent).toContain("With achievements1No achievements yet0");
 });
 
+test("tells the player when a scan is done, also after the menu was closed", async () => {
+  signedInWith({ Alpha: { state: "not-a-rom" }, Beta: matched("Beta") });
+  const answer = answerByHand();
+  await open();
+  await press("Scan Games");
+  expect(page.querySelector("progress")).not.toBeNull();
+  await act(async () => root.render(null));
+  await answer({ state: "not-a-rom" });
+  expect(steam.toast).not.toHaveBeenCalled();
+  await answer(matched("Beta"));
+  expect(steam.toast).toHaveBeenCalledOnce();
+  const [toast] = steam.toast.mock.calls[0];
+  expect(toast).toMatchObject({ title: "Scan finished", body: "1 of 2 games with achievements" });
+  toast.onClick();
+  expect(steam.navigate).toHaveBeenCalledWith("/emu-retroachievements/games/matched");
+
+  await open();
+  expect(page.querySelector("progress")).toBeNull();
+});
+
 test("stops at once, without waiting for the game that is being checked", async () => {
   signedInWith({ Alpha: matched("Alpha"), Beta: matched("Beta"), Gamma: matched("Gamma") });
   const answer = answerByHand();
@@ -231,6 +281,7 @@ test("stops at once, without waiting for the game that is being checked", async 
   expect(button("Scan Again")).toBe(stop); // or a controller would lose its place
 
   await answer(matched("Beta"));
+  expect(steam.toast).not.toHaveBeenCalled();
   expect(backend.calls.identify).toHaveBeenCalledTimes(2);
   expect(page.textContent).toContain("2 games not scanned");
 });
@@ -264,6 +315,10 @@ test("stops when RetroAchievements does not answer, and keeps the earlier result
   expect(backend.calls.identify).toHaveBeenCalledOnce();
   expect(backend.calls.save_scan).not.toHaveBeenCalled();
   expect(page.textContent).toContain("did not answer");
+  expect(steam.toast.mock.calls[0][0]).toMatchObject({
+    title: "Scan stopped",
+    body: "RetroAchievements did not answer.",
+  });
   expect(page.textContent).toContain("1 of 1 with achievements");
 });
 

@@ -2,19 +2,21 @@ import { Focusable } from "@decky/ui";
 import { useState } from "react";
 import { type Achievement, type AchievementSet, type Details, loadPlayer } from "../backend";
 import { number, percent } from "../format";
-import { useDetails, useGame } from "../gameData";
+import { gameOf, useDetails, useGameStatus } from "../gameData";
 import { shownRate } from "../hardcore";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Badge, Button, Section, Tab, Title } from "./parts";
+import { Badge, Button, LoadingTab, Section, Tab, Title } from "./parts";
 
 type OpenAll = (() => void) | null;
 
 /** The player's achievements, one card for each set. */
 export function YourStuffTab({ appId, page }: ShortcutGame & { page: AchievementsPage | null }) {
-  const game = useGame(appId);
-  const { data: progress } = useDetails("progress", appId, game);
-  const { data: friends } = useDetails("friends", appId, game);
+  const status = useGameStatus(appId);
+  const game = gameOf(status);
+  const { data: progress, loading } = useDetails("progress", appId, status);
+  const { data: friends } = useDetails("friends", appId, status);
+  if (loading && status.state !== "no-set") return <LoadingTab before />;
   if (!game || !progress?.sets[0].achievements.length) return null;
 
   const { username, sets } = progress;

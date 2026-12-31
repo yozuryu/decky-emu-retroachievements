@@ -1,15 +1,17 @@
 import { Focusable } from "@decky/ui";
 import type { ReactNode } from "react";
 import { count, duration, releaseDate } from "../format";
-import { useDetails, useGame } from "../gameData";
+import { gameOf, useDetails, useGameStatus } from "../gameData";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Button, openSite, Readable, Section, Tab } from "./parts";
+import { Button, LoadingTab, openSite, Readable, Section, Tab } from "./parts";
 
 /** Takes the place of Steam's "detailed information is unavailable" once there is something better to show. */
 export function GameInfoTab({ appId, children }: ShortcutGame & { children?: ReactNode }) {
-  const game = useGame(appId);
-  const { data: progress } = useDetails("progress", appId, game);
-  const { data: times } = useDetails("times", appId, game);
+  const status = useGameStatus(appId);
+  const game = gameOf(status);
+  const { data: progress, loading } = useDetails("progress", appId, status);
+  const { data: times } = useDetails("times", appId, status);
+  if (loading) return <LoadingTab />;
   if (!game || !progress) return children;
 
   const { boxArt, developer, publisher, genre, released, releasedPrecision, players, forumTopic, sets } = progress;

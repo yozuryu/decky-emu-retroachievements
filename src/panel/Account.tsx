@@ -4,11 +4,9 @@ import { accountChanged } from "../account";
 import { signIn, signOut } from "../backend";
 import { reportProblem } from "../log";
 import { openSite } from "../tabs/parts";
+import { KeyField } from "./KeyField";
 import { Button, Note, PROBLEMS, Problem, Section } from "./parts";
 import { TrophyIcon } from "./TrophyIcon";
-
-// Steam ignores TextField's `bIsPassword`, but passes `type` on to the input. @decky/ui does not declare that.
-const password = { type: "password" } as object;
 
 /** Runs one action at a time and shows what went wrong. */
 function useAction() {
@@ -65,7 +63,7 @@ export function SignIn({ onDone }: { onDone(username: string): void }) {
         </div>
       </div>
       <TextField label="Username" value={name} onChange={(event) => setName(event.target.value)} />
-      <TextField label="Web API key" {...password} value={key} onChange={(event) => setKey(event.target.value)} />
+      <KeyField value={key} onChange={setKey} />
       {message}
       <Button disabled={busy || !name.trim() || !key.trim()} onClick={submit}>
         {busy ? "Checking..." : "Sign In"}

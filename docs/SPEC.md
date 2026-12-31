@@ -15,7 +15,7 @@ Not done yet:
 
 ## Identify the game
 
-- The player signs in with an RA username and web API key in the plugin's Decky menu.
+- The player signs in with an RA username and web API key in the plugin's Decky menu. The key is hidden while it is typed, unless the player asks to see it. A saved key can never be shown.
 - The plugin finds the ROM in the shortcut's launch command and hashes it by RA's rules.
 - A cartridge game can be inside a zip or 7z. The largest ROM in it counts.
 - A disc is recognised by what is on it, whatever its folder is called. An `.m3u` stands for its first disc.
@@ -33,6 +33,7 @@ Every game ends in exactly one state, and the interface always says which:
 | unknown-hash | RA does not know this version of the file                             |
 | unreadable   | The file is missing, damaged, or of a kind the plugin cannot identify |
 | not-a-rom    | The shortcut does not appear to launch a ROM                          |
+| elsewhere    | Only another device of the player has the game                        |
 | signed-out   | No RA account is configured                                           |
 | unavailable  | RA did not answer and there is no saved list, or RA refused the key   |
 
@@ -47,7 +48,8 @@ Every game ends in exactly one state, and the interface always says which:
 
 ## Menu
 
-- "Scan Games" checks every non-Steam game and groups the results, which fill in as it goes. The scan goes on when the menu closes, stops at once when asked, and ends early if RA does not answer.
+- "Scan Games" checks every non-Steam game on this device and groups the results, which fill in as it goes. The scan goes on when the menu closes, stops at once when asked, and ends early if RA does not answer.
+- A notification says when a scan is done, or why it ended early. There is none if the player stopped it.
 - If the scan has to wait to stay within the limit on requests, the menu says so.
 - Each group opens on a page of its own, as a library can have hundreds of games.
 - The menu shows how much is saved and can clear it.
@@ -71,7 +73,7 @@ Every game ends in exactly one state, and the interface always says which:
 
 ### Missing or old data
 
-- Only the Activity tab explains why there is nothing to show. The other tabs stay as Steam made them.
+- Every tab shows that it is loading. If there turns out to be nothing to show, only the Activity tab explains why. The other tabs stay as Steam made them.
 - The last known data is shown first, then refreshed. If RA does not answer, the Activity tab says that the data may be old.
 
 ## Rules that every change must keep

@@ -2,15 +2,16 @@ import { Focusable } from "@decky/ui";
 import { useState } from "react";
 import type { Details, LeaderboardEntry, RankedUser } from "../backend";
 import { count, date, number } from "../format";
-import { useDetails, useGame } from "../gameData";
+import { useDetails, useGameStatus } from "../gameData";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Avatar, Button, Readable, Section, Tab } from "./parts";
+import { Avatar, Button, LoadingTab, Readable, Section, Tab } from "./parts";
 
 const BEST_PLAYERS = 5;
 const LEADERBOARDS_AT_FIRST = 5;
 
 export function CommunityTab({ appId }: ShortcutGame) {
-  const { data: community } = useDetails("community", appId, useGame(appId));
+  const { data: community, loading } = useDetails("community", appId, useGameStatus(appId));
+  if (loading) return <LoadingTab />;
   if (!community) return null;
   const { latestMasters, highScores, leaderboards, comments, totalComments } = community;
   return (
