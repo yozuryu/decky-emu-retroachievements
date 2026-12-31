@@ -3,10 +3,10 @@ import { changeSettings, useSettings } from "../settings";
 import { Section } from "./parts";
 
 /** Turns off what Steam does not have for its own games. */
-export function GamePageSettings() {
+export function AchievementSettings() {
   const { missable, story } = useSettings();
   return (
-    <Section title="Game pages">
+    <Section title="Achievements">
       <div>
         <ToggleField
           label="Missable achievements"

@@ -1,13 +1,16 @@
 import { definePlugin, routerHook } from "@decky/api";
+import { ConsoleBadge } from "./ConsoleBadge";
 import { reportProblem } from "./log";
 import { PlayTime } from "./PlayTime";
 import { GAMES_ROUTE, GamesPage } from "./panel/GamesPage";
 import { Panel } from "./panel/Panel";
 import { TrophyIcon } from "./panel/TrophyIcon";
 import { stopScan } from "./scan";
-import { loadSettings } from "./settings";
+import { currentSettings, loadSettings } from "./settings";
 import { connectAchievementsPage } from "./steam/achievementsPage";
+import { connectCovers } from "./steam/covers";
 import { addPanels, type PanelPlacement } from "./steam/gamePage";
+import { connectLaunchScreen } from "./steam/launchScreen";
 import { connectPlayBar } from "./steam/playBar";
 import { ActivityTab } from "./tabs/ActivityTab";
 import { CommunityTab } from "./tabs/CommunityTab";
@@ -18,6 +21,8 @@ export default definePlugin(() => {
   loadSettings();
   const page = connectAchievementsPage(reportProblem);
   const bar = connectPlayBar(reportProblem);
+  const removeLaunchScreen = connectLaunchScreen(() => currentSettings().launch, reportProblem);
+  const removeBadges = connectCovers((appId) => <ConsoleBadge appId={appId} />, reportProblem);
   const withPlayTime = ({ place, show }: PanelPlacement): PanelPlacement => ({
     place,
     show: (game, steamContent) => (
@@ -50,6 +55,8 @@ export default definePlugin(() => {
       stopScan();
       routerHook.removeRoute(GAMES_ROUTE);
       removePanels();
+      removeBadges();
+      removeLaunchScreen();
       bar.disconnect();
       page?.disconnect();
     },

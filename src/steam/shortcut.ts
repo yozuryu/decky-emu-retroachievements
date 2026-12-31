@@ -6,6 +6,8 @@ interface App {
   appid: number;
   display_name: string;
   BIsShortcut(): boolean;
+  /** Not the app id. The two are only the same for Steam games. */
+  GetGameID(): string;
   /** The devices that have the game. */
   per_client_data?: { clientid: string }[];
 }
@@ -29,6 +31,10 @@ export const listShortcuts = () =>
     .filter((app) => app.BIsShortcut() && !isOnlyElsewhere(app))
     .map((app) => ({ appId: app.appid, name: app.display_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
+
+/** The app id of the non-Steam game with this game id. */
+export const findShortcut = (gameId: string) =>
+  [...store().allApps].find((app) => app.BIsShortcut() && app.GetGameID() === gameId)?.appid;
 
 /** The program and the launch options of a non-Steam game, as one command. */
 export function getLaunchCommand(appId: number): Promise<string> {

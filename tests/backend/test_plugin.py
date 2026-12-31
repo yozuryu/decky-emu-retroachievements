@@ -10,6 +10,7 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
 from emu_ra import ra_api
+from emu_ra.storage import SETTINGS
 from emu_ra.updates import CheckFailed
 
 from .fake_ra import KEY, FakeRa
@@ -60,13 +61,23 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         self.assertEqual(await self.plugin.get_username(), "Player")
 
     async def test_keeps_the_settings(self) -> None:
-        self.assertEqual(await self.plugin.get_settings(), {"missable": True, "story": True})
-        await self.plugin.save_settings({"missable": False, "story": True, "unknown": True})
+        first = await self.plugin.get_settings()
+        self.assertEqual(first, {name: choices[0] for name, choices in SETTINGS.items()})
+        changed = {**first, "missable": False, "badgeStyle": "spine", "badgeEdge": "left"}
+        await self.plugin.save_settings({**changed, "unknown": True})
         await self.plugin.sign_out()
         await self.plugin.clear_saved_data()
-        self.assertEqual(await self.main.Plugin().get_settings(), {"missable": False, "story": True})
-        (self.folder / "settings.json").write_text("[]")
-        self.assertEqual(await self.plugin.get_settings(), {"missable": True, "story": True})
+        self.assertEqual(await self.main.Plugin().get_settings(), changed)
+
+        settings = self.folder / "settings.json"
+        settings.write_text('{"missable": false, "badgeStyle": "sticker", "badgeCorner": ["top-left"]}')
+        self.assertEqual(await self.plugin.get_settings(), {**first, "missable": False})
+        settings.write_text("[]")
+        self.assertEqual(await self.plugin.get_settings(), first)
+
+    async def test_names_the_console_of_a_game(self) -> None:
+        self.assertEqual(await self.plugin.console('"/usr/bin/emu" "/roms/ps2/A Game.iso"'), 21)
+        self.assertIsNone(await self.plugin.console("/usr/bin/firefox"))
 
     async def test_looks_for_an_update(self) -> None:
         update = {"version": "1.3.0"}

@@ -3,8 +3,9 @@ import { getUsername } from "../backend";
 import { reportProblem } from "../log";
 import { loadSavedScan, useScan } from "../scan";
 import { AccountCard, SignIn, SignOut } from "./Account";
-import { GamePageSettings } from "./GamePageSettings";
+import { AchievementSettings } from "./AchievementSettings";
 import { Games } from "./Games";
+import { LibrarySettings } from "./LibrarySettings";
 import { SavedData } from "./SavedData";
 import { styles } from "./styles";
 import { UpdateCard, useVersion, Version } from "./Updates";
@@ -34,7 +35,8 @@ export function Panel() {
         <>
           <AccountCard username={username} />
           <Games scan={scan} />
-          <GamePageSettings />
+          <AchievementSettings />
+          <LibrarySettings />
           <SavedData scan={scan} />
           <Version {...version} scanning={scanning} />
           {/* Last, because a controller starts at the first button. */}
@@ -43,6 +45,7 @@ export function Panel() {
       ) : (
         <>
           <SignIn onDone={setUsername} />
+          <LibrarySettings />
           <Version {...version} scanning={scanning} />
         </>
       )}

@@ -42,6 +42,11 @@ button.emu-ra-eye.emu-ra-eye { align-self: stretch; display: flex; width: auto; 
 .emu-ra-no-games { padding: 80px 24px; font-size: 16px; text-align: center; color: #8b929a; }
 .emu-ra-scanned > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.emu-ra-choice { display: flex; align-items: center; gap: 10px; }
+.emu-ra-choice b { flex: 1; text-align: end; }
+.emu-ra-example { position: relative; align-self: center; width: 172px; height: 258px; zoom: 0.6; border-radius: 2px;
+  background: linear-gradient(160deg, #4a5a70, #1b2431); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+
 .emu-ra-saved { display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: #8b929a; }
 .emu-ra-saved span:last-child { color: #dcdedf; }
 `;

@@ -81,6 +81,26 @@ Steam draws "Last Played" and "Play Time" next to the Play button when the page'
 - `API_GetGameInfoAndUserProgress` gives the time, but not the date. The date comes from `API_GetUserRecentlyPlayedGames`, which has the last 50 games. For older ones the date of the latest unlock is used.
 - RA counts only time played with an emulator that is signed in to it. Time in a subset that has its own version of the game is not included.
 
+## Launch screen
+
+Steam has a launch screen on the page of every game, but it never appears for a non-Steam game. Launches are kept in a store under the long id of the game (`GetGameID()`), and the screen looks for the app id. The two are only the same for Steam games. `src/steam/launchScreen.tsx` adds the launch under the app id as well.
+
+- The store is found with `findVar` as the object with `GetActiveLaunches`, `AddActiveLaunch`, and `RemoveActiveLaunch`.
+- `RegisterForGameActionStart` gives the number of the action, the long id, and `LaunchApp`. `RegisterForGameActionEnd` gives only the number.
+- The screen needs a list of launch options. For a non-Steam game Steam has an empty one, which is enough.
+- The screen is a function component inside Steam's code, so it cannot be patched. A style makes the logo larger. It starts at the only element that sets `--controls-overview-height` and goes on by structure.
+- The style stays until the next launch, as the screen still fades out when the launch has ended.
+- On a Mac, the screen of a shortcut that opens Calculator was there for 1.8 seconds. The logo kept its size the whole time. With the switch off, nothing appeared.
+
+## Covers
+
+Upright covers and the wide cover of the latest game on the home screen are two class components. They are found by their methods `OnVerticalCapsuleLoad` and `OnLandscapeImageLoaded`, next to `GetAssetImage`. `src/steam/covers.tsx` patches `render` of both and adds the badge after the picture.
+
+- What they draw is placed in a tile with `position: relative`, together with Steam's own icons, which stay on top of the badge.
+- The glow behind a cover is the same picture component without either class around it, so it gets no badge.
+- Steam does not give the launch options of games that only another device has, just the program. A shortcut whose program field also holds the ROM still works.
+- A list from Decky's `Dropdown` opens in the main window and closes the menu for that time. The menu then comes back at its top. The badge's settings are therefore buttons.
+
 ## Highlight and focus
 
 - Steam draws the highlight of the selected element in the closest layer around it, which is normally the one of the whole tab. In a row that scrolls to the side it followed up to 49 pixels late and was not cut off at the row's edge. `src/steam/highlight.ts` gives each row a layer of its own. The row needs `position: relative`, or the layer does not scroll with it.
@@ -125,6 +145,7 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - Each kind of compression raises its own error for damaged data, and several are not an `OSError`. `DAMAGED` in `unpack.py` lists them. A new Python version may add one, as 3.14 did with Zstandard.
 - Launch commands are split the way `shlex` does it. The tests compare the two on generated commands.
 - Folder names come from the ROM folders of EmuDeck and ES-DE.
+- The console icons are the ones in `API_GetConsoleIDs`, 32 pixels wide, from `static.retroachievements.org`. RA has none for the Switch, PlayStation Vita, and Xbox 360. The plugin gives those numbers below zero.
 - RA answers 403 to Python's default user agent and 401 to a wrong key. It asks unofficial clients to send a unique, descriptive user agent, so the plugin sends its name and version.
 - RA asks for `API_GetGameList` answers to be cached for long, so each system's list is kept for a week. If RA cannot be reached, an older list is used.
 - A scan takes one request for each system without a saved list, however many games there are.
@@ -155,6 +176,8 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 | The cache's keys or shapes change                                       | Steam's achievements page is empty or fails. The tabs are fine           |
 | Only the keys for friends change                                        | No players to compare with. The rest of the page is fine                 |
 | The page's details move or change                                       | One warning, no "Last Played" and "Play Time"                            |
+| The store of launches or the launch screen changes                      | Warning at load, or no launch screen, or a logo of Steam's own size      |
+| The cover classes change                                                | Warning at load, no console badges                                       |
 | The highlight layer cannot be found                                     | Warning at load, the highlight lags behind in rows                       |
 | The history object moves                                                | The second warning above and the hardcore marks on Steam's page are lost |
 
@@ -167,6 +190,7 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 
 ## Not tested
 
+- The launch screen and the console badge on a Steam Deck.
 - Every part of the plugin on a Steam Deck. It runs there, but the details were checked on a Mac, with key events for a controller.
 - The game page inside the in-game overlay, and Steam's desktop mode.
 

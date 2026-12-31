@@ -12,8 +12,20 @@ from typing import Any
 
 from .ra_api import KeyRejected, RaApi, RaError
 
+Setting = bool | str
+
 LIST_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
-SETTINGS = {"missable": True, "story": True}  # with what they are at first
+# What each setting can be. The first one is what it is at first.
+SETTINGS: dict[str, tuple[Setting, ...]] = {
+    "missable": (True, False),
+    "story": (True, False),
+    "launch": (True, False),
+    "badge": (True, False),
+    "badgeStyle": ("fold", "spine", "plain"),
+    "badgeCorner": ("bottom-left", "bottom-right", "top-left", "top-right"),
+    "badgeEdge": ("bottom", "top", "left", "right"),
+    "badgeName": ("long", "short"),
+}
 
 
 def read_json(path: Path) -> Any:
@@ -61,11 +73,11 @@ class SettingsFile:
     def __init__(self, path: Path) -> None:
         self._path = path
 
-    def load(self) -> dict[str, bool]:
+    def load(self) -> dict[str, Setting]:
         saved = read_json(self._path)
         return _settings(saved if isinstance(saved, dict) else {})
 
-    def save(self, settings: dict[str, bool]) -> None:
+    def save(self, settings: dict[str, Setting]) -> None:
         write_json(self._path, _settings(settings))
 
 
@@ -186,8 +198,11 @@ class Hashes:
             self._path.unlink(missing_ok=True)
 
 
-def _settings(given: dict[str, Any]) -> dict[str, bool]:
-    return {name: bool(given.get(name, first)) for name, first in SETTINGS.items()}
+def _settings(given: dict[str, Any]) -> dict[str, Setting]:
+    return {
+        name: next((choice for choice in choices if choice == given.get(name)), choices[0])
+        for name, choices in SETTINGS.items()
+    }
 
 
 def _titles(title: str) -> set[str]:

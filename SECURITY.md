@@ -13,7 +13,7 @@ Use [private vulnerability reporting](https://github.com/yozuryu/decky-emu-retro
 
 ## Your files
 
-The plugin reads the ROMs that your non-Steam games launch. It never changes or uploads them. It asks RetroAchievements for lists of games by system, and for details of the games it recognises. It never sends the names or hashes of your files.
+The plugin reads the ROMs that your non-Steam games launch. It never changes or uploads them. It asks RetroAchievements for lists of games by system, and for details of the games it recognises. It never sends the names or hashes of your files. Pictures, such as the console icons on covers, come from its servers too.
 
 ## Updates
 

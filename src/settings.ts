@@ -3,7 +3,16 @@ import { useSyncExternalStore } from "react";
 import { getSettings, type Settings, saveSettings } from "./backend";
 import { reportProblem } from "./log";
 
-let settings: Settings = { missable: true, story: true };
+let settings: Settings = {
+  missable: true,
+  story: true,
+  launch: true,
+  badge: true,
+  badgeStyle: "fold",
+  badgeCorner: "bottom-left", // titles are mostly at the top, and Steam uses the bottom right of the selected cover
+  badgeEdge: "bottom",
+  badgeName: "long",
+};
 const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void) => {
@@ -16,7 +25,8 @@ function apply(next: Settings) {
   for (const listener of listeners) listener();
 }
 
-export const useSettings = () => useSyncExternalStore(subscribe, () => settings);
+export const currentSettings = () => settings;
+export const useSettings = () => useSyncExternalStore(subscribe, currentSettings);
 
 export const loadSettings = () =>
   getSettings().then(apply, (error) => reportProblem("Could not load the settings.", error));

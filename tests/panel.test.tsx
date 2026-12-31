@@ -2,7 +2,7 @@ import { act, type ChangeEventHandler, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useAccountVersion } from "../src/account";
-import type { GameStatus } from "../src/backend";
+import type { GameStatus, Settings } from "../src/backend";
 import { GamesPage } from "../src/panel/GamesPage";
 import { Panel } from "../src/panel/Panel";
 import { forgetScan } from "../src/scan";
@@ -86,6 +86,16 @@ interface ToggleFieldProps {
 }
 
 const KEY = "secret-key";
+const FIRST_SETTINGS: Settings = {
+  missable: true,
+  story: true,
+  launch: true,
+  badge: true,
+  badgeStyle: "fold",
+  badgeCorner: "bottom-left",
+  badgeEdge: "bottom",
+  badgeName: "long",
+};
 const Version = () => <i>{useAccountVersion()}</i>;
 
 let root: Root;
@@ -176,7 +186,9 @@ test("keeps what the player wants to see on game pages", async () => {
 
   await press("Story");
   expect(shown()).toEqual(["false", "false"]);
-  expect(backend.calls.save_settings).toHaveBeenLastCalledWith({ missable: false, story: false });
+  expect(backend.calls.save_settings).toHaveBeenLastCalledWith(
+    expect.objectContaining({ missable: false, story: false }),
+  );
 
   backend.calls.save_settings = vi.fn(async () => {
     throw new Error("disk is full");
@@ -185,6 +197,38 @@ test("keeps what the player wants to see on game pages", async () => {
   await press("Missable");
   expect(shown()).toEqual(["true", "false"]); // until the plugin loads again
   expect(backend.calls.log_warning).toHaveBeenCalledOnce();
+});
+
+test("offers the launch screen and the console badge without an account", async () => {
+  backend.calls.get_settings = vi.fn(async () => FIRST_SETTINGS);
+  backend.calls.save_settings = vi.fn(async () => undefined);
+  await act(loadSettings);
+  await open();
+  const saved = () => vi.mocked(backend.calls.save_settings).mock.lastCall?.[0];
+  await press("Launch screen");
+  expect(saved()).toEqual({ ...FIRST_SETTINGS, launch: false });
+
+  expect(button("Position").textContent).toBe("PositionBottom left");
+  await press("Style");
+  expect(button("Style").textContent).toBe("StyleSpine");
+  expect(page.textContent).toContain("PlayStation 2"); // on the example
+  await press("Position");
+  expect(saved()).toMatchObject({ badgeStyle: "spine", badgeEdge: "left", badgeCorner: "bottom-left" });
+  await press("Console name");
+  expect(saved()).toMatchObject({ badgeName: "short" });
+  expect(page.textContent).toContain("PS2");
+  await press("Style");
+  expect(button("Console name")).toBeUndefined(); // only a spine has it
+  await press("Style");
+  expect(button("Style").textContent).toBe("StyleFold");
+  for (const place of ["Top left", "Top right", "Bottom right", "Bottom left"]) {
+    await press("Position");
+    expect(button("Position").textContent).toBe(`Position${place}`);
+  }
+
+  await press("Console badge");
+  expect(saved()).toMatchObject({ badge: false, badgeStyle: "fold" });
+  expect(button("Style")).toBeUndefined();
 });
 
 test("sends the key in a form that does not show when it is printed", async () => {

@@ -8,10 +8,11 @@ from typing import Any
 
 import certifi
 import decky
+from emu_ra.consoles import console_of
 from emu_ra.details import Details
 from emu_ra.identify import Identifier
 from emu_ra.ra_api import KeyRejected, RaApi, RaError, UnknownUser
-from emu_ra.storage import Account, AccountFile, GameLists, Hashes, SettingsFile, read_json, write_json
+from emu_ra.storage import Account, AccountFile, GameLists, Hashes, Setting, SettingsFile, read_json, write_json
 from emu_ra.updates import CheckFailed, Updates
 
 
@@ -57,15 +58,19 @@ class Plugin:
         self._account.delete()
         await asyncio.to_thread(self._details.forget)
 
-    async def get_settings(self) -> dict[str, bool]:
-        """What to show on game pages."""
+    async def get_settings(self) -> dict[str, Setting]:
+        """What the player chose to see."""
         return self._settings.load()
 
-    async def save_settings(self, settings: dict[str, bool]) -> None:
+    async def save_settings(self, settings: dict[str, Setting]) -> None:
         self._settings.save(settings)
 
     async def identify(self, command: str) -> dict[str, Any]:
         return await asyncio.to_thread(self._identifier.identify, command)
+
+    async def console(self, command: str) -> int | None:
+        """Which console the game is for, by RA's number. Neither reads the game nor asks RA."""
+        return console_of(command)
 
     async def is_waiting(self) -> bool:
         """Whether requests to RA are held back for now, which can take up to a minute."""

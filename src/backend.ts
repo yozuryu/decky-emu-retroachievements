@@ -128,7 +128,23 @@ export interface Settings {
   missable: boolean;
   /** How many of the achievements for beating the game are done. */
   story: boolean;
+  /** Steam's launch screen, also for non-Steam games. */
+  launch: boolean;
+  /** The console of an emulated game, on its cover. */
+  badge: boolean;
+  badgeStyle: BadgeStyle;
+  /** Where a fold or a plain icon goes. */
+  badgeCorner: Corner;
+  /** Where a spine goes. */
+  badgeEdge: Edge;
+  /** What is written on a spine. */
+  badgeName: ConsoleName;
 }
+
+export type BadgeStyle = "fold" | "spine" | "plain";
+export type ConsoleName = "long" | "short";
+export type Corner = "top-right" | "top-left" | "bottom-right" | "bottom-left";
+export type Edge = "top" | "bottom" | "left" | "right";
 
 export type SignInResult = { username: string } | { error: ServiceProblem | "unknown-user" };
 
@@ -152,6 +168,8 @@ export const signIn = (username: string, key: string) => callSignIn(username, { 
 export const signOut = callable<[], void>("sign_out");
 export const getUsername = callable<[], string | null>("get_username");
 export const getSettings = callable<[], Settings>("get_settings");
+/** RetroAchievements' number for the console a launch command is for, or null if it does not say. */
+export const consoleOf = callable<[command: string], number | null>("console");
 export const saveSettings = callable<[settings: Settings], void>("save_settings");
 export const identify = callable<[command: string], GameStatus>("identify");
 /** Whether requests to RetroAchievements are held back for now, to stay within its limit. */

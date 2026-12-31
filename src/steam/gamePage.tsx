@@ -1,8 +1,9 @@
 // Everything this plugin knows about Steam's private game page lives in this file.
 // docs/NOTES.md records how each fact was found.
 import { afterPatch, findVar } from "@decky/ui";
-import { Component, cloneElement, type ReactElement, type ReactNode } from "react";
+import { type Component, cloneElement, type ReactElement, type ReactNode } from "react";
 import { mainWindowHistory } from "./history";
+import { Slot } from "./Slot";
 
 export interface ShortcutGame {
   appId: number;
@@ -20,7 +21,7 @@ export type SectionName = "activity" | "achievements" | "friends" | "info";
 
 export type ReportProblem = (message: string, error?: unknown) => void;
 
-interface AppOverview {
+export interface AppOverview {
   appid: number;
   display_name: string;
   BIsShortcut(): boolean;
@@ -37,46 +38,11 @@ const isTabSection = (value: unknown): boolean =>
   Boolean(value.prototype?.isReactComponent) &&
   /\.RegisterSection\(this\.props\.name,/.test(String(value.prototype.render));
 
-interface SlotProps {
-  section: TabSection;
-  mountedSections: Set<TabSection>;
-  game: ShortcutGame;
-  show: PanelPlacement["show"];
-  onCrash(section: TabSection["props"], error: unknown): void;
-  children?: ReactNode;
-}
-
-/** Holds a panel, and shows what was there before if the panel crashes. */
-class PanelSlot extends Component<SlotProps, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch(error: unknown) {
-    this.props.onCrash(this.props.section.props, error);
-  }
-
-  componentDidMount() {
-    this.props.mountedSections.add(this.props.section);
-  }
-
-  componentWillUnmount() {
-    this.props.mountedSections.delete(this.props.section);
-  }
-
-  render() {
-    const { show, game, children } = this.props;
-    return this.state.failed ? children : show(game, children);
-  }
-}
-
 /** Adds a panel to each tab of non-Steam games. Returns a function that removes them. */
 export function addPanels(panels: Record<SectionName, PanelPlacement>, report: ReportProblem): () => void {
   const reported = new Set<string>();
   const enabled = new Set(Object.keys(panels));
-  const mountedSections = new Set<TabSection>();
+  const mountedSections = new Set<Component>();
   const recognisedApps = new Set<number>();
 
   // Steam renders the page often, so each kind of problem is reported once.
@@ -86,7 +52,7 @@ export function addPanels(panels: Record<SectionName, PanelPlacement>, report: R
     report(`${reason} Steam's own page is shown instead.`, error);
   }
 
-  function onCrash({ name }: TabSection["props"], error: unknown) {
+  function onCrash(name: string, error: unknown) {
     enabled.delete(name);
     warn(`The panel in the "${name}" tab crashed and is off until the plugin reloads.`, error);
   }
@@ -101,17 +67,17 @@ export function addPanels(panels: Record<SectionName, PanelPlacement>, report: R
 
     if (!enabled.has(name) || !isShortcut(steamContent.props.overview)) return rendered;
     const { show, place } = panels[name as SectionName];
+    const fallback = place === "instead" ? rendered.props.children : null;
     const slot = (
-      <PanelSlot
+      <Slot
         key={`emu-retroachievements/${name}`}
-        section={section}
-        mountedSections={mountedSections}
-        game={{ appId: appid, name: display_name }}
-        show={show}
-        onCrash={onCrash}
+        owner={section}
+        owners={mountedSections}
+        onCrash={(error) => onCrash(name, error)}
+        fallback={fallback}
       >
-        {place === "instead" ? rendered.props.children : null}
-      </PanelSlot>
+        {show({ appId: appid, name: display_name }, fallback)}
+      </Slot>
     );
     if (place === "instead") return cloneElement(rendered, undefined, slot);
     // The slot is always there, also while the panel shows nothing, so Steam's content is not mounted again.
@@ -147,7 +113,7 @@ export function addPanels(panels: Record<SectionName, PanelPlacement>, report: R
   };
 }
 
-const isShortcut = (overview: AppOverview | null | undefined) => overview?.BIsShortcut() === true;
+export const isShortcut = (overview: AppOverview | null | undefined) => overview?.BIsShortcut() === true;
 
 /** Calls back once a non-Steam game page has been open long enough to have loaded. */
 function watchShortcutPages(onLoaded: (appId: number) => void): () => void {
