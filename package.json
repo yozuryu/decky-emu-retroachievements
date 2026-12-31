@@ -1,6 +1,6 @@
 {
   "name": "decky-emu-retroachievements",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Shows RetroAchievements information on the page of a non-Steam game.",
   "author": "yozuryu",
   "repository": {
