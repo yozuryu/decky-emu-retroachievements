@@ -273,7 +273,7 @@ test("Your Stuff shows progress and opens Steam's page", async () => {
   answerWith(all);
   await open(<YourStuffTab {...shortcut} page={steamPage} />);
   expect(text()).toContain("You've unlocked 2/3 (67%)");
-  expect(text()).toContain("20 of 21 points · 1.5 hours played");
+  expect(text()).toContain("20 of 21 points");
   expect(text()).toContain("Title 2"); // the latest unlock is open
   expect(text()).toContain("25.0% of players have this achievement"); // in hardcore, as it was unlocked
   expect(text()).toContain("Title 2HARDCORE");

@@ -1,7 +1,7 @@
 import { Focusable } from "@decky/ui";
 import { useState } from "react";
 import { type Achievement, type AchievementSet, type Details, loadPlayer } from "../backend";
-import { duration, number, percent } from "../format";
+import { number, percent } from "../format";
 import { useDetails, useGame } from "../gameData";
 import { shownRate } from "../hardcore";
 import type { AchievementsPage } from "../steam/achievementsPage";
@@ -127,12 +127,11 @@ const AWARDS = {
   mastered: "Mastered",
 };
 
-function totals({ sets, playtime, award }: Details["progress"]): string {
+function totals({ sets, award }: Details["progress"]): string {
   const points = (achievements: Achievement[]) => achievements.reduce((sum, { points }) => sum + points, 0);
   const all = sets.flatMap((set) => set.achievements);
   return [
     `${number(points(all.filter((item) => item.unlocked)))} of ${number(points(all))} points`,
-    ...(playtime ? [`${duration(playtime)} played`] : []),
     ...(award ? [AWARDS[award]] : []),
   ].join(" · ");
 }
