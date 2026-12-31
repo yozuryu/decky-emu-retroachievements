@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements: RetroAchievements for emulated games on Steam">
+  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements: make your console games feel at home on Steam">
 </p>
 
 <p align="center">
