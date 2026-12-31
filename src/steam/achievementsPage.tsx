@@ -75,7 +75,8 @@ export interface PageContent {
 }
 
 export interface AchievementsPage {
-  open(appId: number, content: PageContent): void;
+  /** Shows the user's own achievements, or those of a player they follow. */
+  open(appId: number, content: PageContent, player?: string): void;
   disconnect(): void;
 }
 
@@ -247,10 +248,11 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
   }
 
   return {
-    open(appId, content) {
+    open(appId, content, player) {
       try {
         fill(appId, content);
-        Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
+        const whose = player && content.followed.includes(player) ? `friend/${accountIdOf(player)}` : "my";
+        Navigation.Navigate(`/library/app/${appId}/achievements/${whose}/individual`);
       } catch (error) {
         report("Could not open the achievements page.", error);
       }

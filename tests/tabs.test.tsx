@@ -179,7 +179,7 @@ test.each<[string, GameStatus, string[]]>([
   empty.progress.sets[0].achievements = [];
   answerWith(empty);
   backend.identify = vi.fn(async () => status);
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   for (const expected of texts) expect(text()).toContain(expected);
   expect(backend.identify).toHaveBeenCalledExactlyOnceWith('"/emu" "/roms/1.nes"');
   expect(unregister).toHaveBeenCalledOnce();
@@ -188,7 +188,7 @@ test.each<[string, GameStatus, string[]]>([
 test("Activity says so when only another device has the game", async () => {
   devices = ["123"];
   backend.identify = vi.fn();
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   expect(text()).toContain("another device");
   expect(backend.identify).not.toHaveBeenCalled();
 });
@@ -215,11 +215,33 @@ test("Activity lists unlocks by day and player, newest first", async () => {
     ],
   };
   answerWith(all);
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   expect(text()).toMatch(
-    /June 16, 2020Player achieved.*Title 2.*June 15, 2020Friend achieved.*Title 3.*Player achieved.*Title 1/,
+    /Jun 16, 2020Player achieved.*Title 2.*Jun 15, 2020Friend achieved.*Title 3.*Player achieved.*Title 1/,
   );
-  expect(text().match(/June 15, 2020/g)).toHaveLength(1);
+  expect(text().match(/Jun 15, 2020/g)).toHaveLength(1);
+});
+
+test("Activity shows seven achievements of a day, and opens the page of the player who has them", async () => {
+  const steamPage = { open: vi.fn(), disconnect() {} };
+  const all = details();
+  const unlocked = Array.from({ length: 9 }, (_, index) => achievement(index + 1, { unlocked: NOON - index }));
+  all.friends = {
+    followed: ["Friend"],
+    played: ["Friend"],
+    friends: [{ username: "Friend", sets: [{ id: 7, name: null, achievements: unlocked }] }],
+  };
+  all.progress.sets[0].achievements = [achievement(1, { unlocked: NOON + DAY })];
+  answerWith(all);
+  await open(<ActivityTab {...shortcut} page={steamPage} />);
+  const rows = [...page.querySelectorAll(".emu-ra-unlocks")].map((row) => [...row.children] as HTMLElement[]);
+  expect(rows.map((row) => row.length)).toEqual([1, 8]);
+  expect(rows[1][7].textContent).toBe("+2...and 2 more achievementsView all of Friend's achievements");
+
+  await act(async () => rows[0][0].click());
+  expect(steamPage.open).toHaveBeenLastCalledWith(1, expect.objectContaining({ username: "Player" }), undefined);
+  await act(async () => rows[1][7].click());
+  expect(steamPage.open).toHaveBeenLastCalledWith(1, expect.objectContaining({ username: "Player" }), "Friend");
 });
 
 test("Activity shows who else played, as pictures that open their profiles", async () => {
@@ -227,7 +249,7 @@ test("Activity shows who else played, as pictures that open their profiles", asy
   const played = Array.from({ length: 32 }, (_, index) => `Friend${index}`);
   all.friends = { followed: played, played, friends: [] };
   answerWith(all);
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   expect(text()).toContain("FriendsPlayed previously+2Activity");
   const pictures = page.querySelectorAll(".emu-ra-picture img");
   expect(pictures).toHaveLength(30);
@@ -246,7 +268,7 @@ test("shows the last known details first, then newer ones", async () => {
     new Promise((resolve) => {
       if (part === "progress") answer = resolve;
     });
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   expect(text()).toContain("Old achieved");
   await act(async () => answer({ data: details().progress }));
   expect(text()).toContain("Player achieved");
@@ -255,7 +277,7 @@ test("shows the last known details first, then newer ones", async () => {
 
 test("every tab says that it is loading until there is something to show", async () => {
   const tabs = [
-    <ActivityTab key="activity" {...shortcut} />,
+    <ActivityTab key="activity" {...shortcut} page={null} />,
     <YourStuffTab key="achievements" {...shortcut} page={null} />,
     <CommunityTab key="community" {...shortcut} />,
     <GameInfoTab key="info" {...shortcut}>
@@ -289,7 +311,7 @@ test("no tab keeps loading when RetroAchievements does not answer", async () => 
   backend.load = async () => ({ error: "no-answer" });
   await open(
     <>
-      <ActivityTab {...shortcut} />
+      <ActivityTab {...shortcut} page={null} />
       <YourStuffTab {...shortcut} page={null} />
       <CommunityTab {...shortcut} />
       <GameInfoTab {...shortcut}>Steam's text</GameInfoTab>
@@ -303,7 +325,7 @@ test("no tab keeps loading when RetroAchievements does not answer", async () => 
 test("says when the details may be out of date", async () => {
   backend.saved = { progress: details().progress };
   backend.load = async () => ({ error: "no-answer" });
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   expect(text()).toContain("Player achieved");
   expect(text()).toContain("may not be up to date");
 });
@@ -313,7 +335,7 @@ test("says the same when the backend fails", async () => {
   backend.load = async () => {
     throw new Error("backend is gone");
   };
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   expect(text()).toContain("may not be up to date");
   expect(console.warn).toHaveBeenCalled();
 });
@@ -332,7 +354,7 @@ test("loads new details when the game closes", async () => {
 });
 
 test("asks for nothing when the player moves on at once", async () => {
-  await act(async () => root.render(<ActivityTab {...shortcut} />));
+  await act(async () => root.render(<ActivityTab {...shortcut} page={null} />));
   await act(async () => root.render(null));
   await act(settle);
   expect(backend.load).not.toHaveBeenCalled();
@@ -353,13 +375,14 @@ test("Your Stuff shows progress and opens Steam's page", async () => {
   expect([...marked].map((icon) => icon.getAttribute("src"))).toEqual(["https://media/2.png"]);
   expect(text()).not.toContain("Title 3");
   await press("View All Achievements");
-  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, {
+  const content = {
     username: "Player",
     sets: all.progress.sets,
     followed: ["Friend", "Other"],
     friends: all.friends.friends,
     loadPlayer: expect.any(Function),
-  });
+  };
+  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, content, undefined);
 });
 
 test("Your Stuff opens the badge that has focus", async () => {
@@ -419,7 +442,7 @@ test("Game Info replaces Steam's text", async () => {
 
 test("checks again when the player signs in", async () => {
   backend.identify = async () => ({ state: "signed-out", file });
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   backend.identify = async () => matched;
   await act(async () => accountChanged());
   await act(settle);
@@ -429,8 +452,8 @@ test("checks again when the player signs in", async () => {
 test("ignores a late answer for the previous game", async () => {
   const waiting: ((status: GameStatus) => void)[] = [];
   backend.identify = () => new Promise((resolve) => waiting.push(resolve));
-  await open(<ActivityTab {...shortcut} appId={1} />);
-  await open(<ActivityTab {...shortcut} appId={2} />);
+  await open(<ActivityTab {...shortcut} page={null} appId={1} />);
+  await open(<ActivityTab {...shortcut} page={null} appId={2} />);
   await act(async () => waiting[1](matched));
   await act(async () => waiting[0]({ state: "not-a-rom" }));
   await act(settle);
@@ -439,7 +462,7 @@ test("ignores a late answer for the previous game", async () => {
 
 test("says so when Steam does not answer", async () => {
   answers = false;
-  await open(<ActivityTab {...shortcut} />);
+  await open(<ActivityTab {...shortcut} page={null} />);
   expect(text()).toContain("Checking");
   await act(async () => vi.advanceTimersByTime(60_000));
   expect(text()).toContain("Something went wrong");

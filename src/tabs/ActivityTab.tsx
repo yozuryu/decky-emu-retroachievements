@@ -1,17 +1,19 @@
 import { Focusable, Spinner } from "@decky/ui";
 import { useState } from "react";
 import type { Achievement, Details } from "../backend";
-import { day, number } from "../format";
+import { count, day, number } from "../format";
 import { type PanelStatus, useDetails, useGameStatus } from "../gameData";
+import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Avatar, Badge, Button, openSite, Readable, Section, Tab, Title } from "./parts";
+import { achievementsOpener, type OpenAchievements } from "./openAchievements";
+import { Avatar, Badge, Button, HardcoreLabel, openSite, Readable, Section, Tab } from "./parts";
 
 const ENTRIES_AT_FIRST = 6;
-const UNLOCKS_PER_ENTRY = 9;
+const UNLOCKS_PER_ENTRY = 7; // like Steam
 const MOST_PICTURES = 30; // what fits in one row
 
 /** Recent unlocks by the player and the players they follow. Also says so when the game has no data to show. */
-export function ActivityTab({ appId, name }: ShortcutGame) {
+export function ActivityTab({ appId, name, page }: ShortcutGame & { page: AchievementsPage | null }) {
   const status = useGameStatus(appId);
   const { data: progress, outdated, loading } = useDetails("progress", appId, status);
   const { data: friends } = useDetails("friends", appId, status);
@@ -33,7 +35,11 @@ export function ActivityTab({ appId, name }: ShortcutGame) {
   return (
     <Tab>
       {friends && friends.played.length > 0 && <Friends played={friends.played} />}
-      <Feed entries={feed(progress, friends)} />
+      <Feed
+        entries={feed(progress, friends)}
+        me={progress.username}
+        open={achievementsOpener(page, appId, status, progress, friends)}
+      />
       {outdated && <div className="emu-ra-note">RetroAchievements did not answer, so this may not be up to date.</div>}
     </Tab>
   );
@@ -67,7 +73,14 @@ interface Entry {
   unlocks: Achievement[];
 }
 
-function Feed({ entries }: { entries: Entry[] }) {
+interface FeedProps {
+  entries: Entry[];
+  /** The user's name on RetroAchievements. */
+  me: string;
+  open: OpenAchievements | null;
+}
+
+function Feed({ entries, me, open }: FeedProps) {
   const [all, showAll] = useState(false);
   const shown = all ? entries : entries.slice(0, ENTRIES_AT_FIRST);
   return (
@@ -81,33 +94,58 @@ function Feed({ entries }: { entries: Entry[] }) {
         {shown.map((entry, index) => (
           <div key={`${entry.day}/${entry.username}`}>
             {entry.day !== shown[index - 1]?.day && <div className="emu-ra-day">{entry.day}</div>}
-            <Readable className="emu-ra-entry">
+            <div className="emu-ra-entry">
               <div className="emu-ra-entry-head">
                 <Avatar username={entry.username} />
                 <div>
                   <span className="emu-ra-name">{entry.username}</span> achieved
                 </div>
               </div>
-              <div className="emu-ra-entry-body">
-                {entry.unlocks.slice(0, UNLOCKS_PER_ENTRY).map((achievement) => (
-                  <div key={achievement.id} className="emu-ra-unlock">
-                    <Badge achievement={achievement} />
-                    <div>
-                      <Title achievement={achievement} className="emu-ra-unlock-title" />
-                      <div className="emu-ra-unlock-description">{achievement.description}</div>
-                    </div>
-                  </div>
-                ))}
-                {entry.unlocks.length > UNLOCKS_PER_ENTRY && (
-                  <div className="emu-ra-text">and {number(entry.unlocks.length - UNLOCKS_PER_ENTRY)} more</div>
-                )}
-              </div>
-            </Readable>
+              <UnlockRow
+                entry={entry}
+                open={open && (() => open(entry.username === me ? undefined : entry.username))}
+              />
+            </div>
           </div>
         ))}
       </Focusable>
       {shown.length < entries.length && <Button onClick={() => showAll(true)}>Load More Activity</Button>}
     </Section>
+  );
+}
+
+/** One line that scrolls to the side, as in Steam's feed. */
+function UnlockRow({ entry: { username, unlocks }, open }: { entry: Entry; open: (() => void) | null }) {
+  const shown = unlocks.slice(0, UNLOCKS_PER_ENTRY);
+  const next = unlocks[UNLOCKS_PER_ENTRY];
+  const more = unlocks.length - shown.length;
+  const action = open ? { onActivate: open, onOKActionDescription: "View Achievements" } : {};
+  return (
+    <Focusable className="emu-ra-row emu-ra-unlocks" flow-children="row">
+      {shown.map((achievement) => (
+        <Readable key={achievement.id} className="emu-ra-unlock" {...action}>
+          <Badge achievement={achievement} />
+          <div>
+            <div className="emu-ra-unlock-title">
+              {achievement.title} <HardcoreLabel achievement={achievement} />
+            </div>
+            <div className="emu-ra-unlock-description">{achievement.description}</div>
+          </div>
+        </Readable>
+      ))}
+      {next && (
+        <Readable className="emu-ra-unlock" {...action}>
+          <div className="emu-ra-unlock-more">
+            <img alt="" loading="lazy" src={next.badge} />
+            <span>+{number(more)}</span>
+          </div>
+          <div>
+            <div className="emu-ra-unlock-title">...and {count(more, "more achievement")}</div>
+            <div className="emu-ra-unlock-description">View all of {username}'s achievements</div>
+          </div>
+        </Readable>
+      )}
+    </Focusable>
   );
 }
 

@@ -19,26 +19,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("writes dates the way the player's country does", () => {
-  expect(date(at(2026, 11, 5))).toBe("5 Dec 2026");
-  vi.stubGlobal("LocalizationManager", { GetPreferredLocales: () => ["en-US"] });
+test("writes dates in the player's language, whatever their country", () => {
   expect(date(at(2026, 11, 5))).toBe("Dec 5, 2026");
+  vi.stubGlobal("LocalizationManager", { GetPreferredLocales: () => ["de"] });
+  expect(date(at(2026, 11, 5))).toBe("5. Dez. 2026");
 });
 
-test("leaves out the year only when it is the current one", () => {
-  expect(day(at(2026, 0, 2))).toBe("2 January");
-  expect(day(at(2025, 11, 31))).toBe("31 December 2025");
+test("writes numbers the way the player's country does", () => {
+  vi.stubGlobal("LocalizationManager", { GetPreferredLocales: () => ["de"] });
+  expect(number(1234.5)).toBe("1.234,5");
+});
+
+test("shortens a day of an earlier year, and adds the year", () => {
+  expect(day(at(2026, 0, 2))).toBe("January 2");
+  expect(day(at(2025, 11, 31))).toBe("Dec 31, 2025");
+});
+
+test("names the last two days", () => {
+  expect(day(at(2026, 11, 31, 1))).toBe("Today");
+  expect(day(at(2026, 11, 30, 23))).toBe("Yesterday");
+  expect(day(at(2026, 11, 29, 23))).toBe("December 29");
 });
 
 test("says when something happened today", () => {
   expect(moment(at(2026, 11, 31, 14, 5))).toBe("Today, 14:05");
-  expect(moment(at(2026, 11, 30, 14, 5))).toBe("30 Dec 2026, 14:05");
+  expect(moment(at(2026, 11, 30, 14, 5))).toBe("Dec 30, 2026, 14:05");
 });
 
 test("writes a release date only as precisely as it is known", () => {
   const released = Date.UTC(1990, 1, 1) / 1000;
-  expect(releaseDate(released, "day")).toBe("1 Feb 1990");
-  expect(releaseDate(released, null)).toBe("1 Feb 1990");
+  expect(releaseDate(released, "day")).toBe("Feb 1, 1990");
+  expect(releaseDate(released, null)).toBe("Feb 1, 1990");
   expect(releaseDate(released, "month")).toBe("Feb 1990");
   expect(releaseDate(released, "year")).toBe("1990");
 });

@@ -1,28 +1,32 @@
-// Writes numbers and dates the way Steam does, in the player's regional format.
-import { steamLocales as locales } from "./steam/locale";
+// Writes numbers and dates the way Steam does on a game's page.
+import { dateLocales, numberLocales } from "./steam/locale";
 
 const write = (time: number, options: Intl.DateTimeFormatOptions) =>
-  new Date(time * 1000).toLocaleDateString(locales(), options);
+  new Date(time * 1000).toLocaleDateString(dateLocales(), options);
 
-export const number = (value: number) => value.toLocaleString(locales());
+export const number = (value: number) => value.toLocaleString(numberLocales());
 
 /** "1 point", "2 points" */
 export const count = (value: number, noun: string) => `${number(value)} ${noun}${value === 1 ? "" : "s"}`;
 
 export const percent = (value: number, digits = 0) =>
-  (value / 100).toLocaleString(locales(), {
+  (value / 100).toLocaleString(numberLocales(), {
     style: "percent",
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 
-/** A day in the activity feed. The year is left out when it is the current one. */
-export function day(time: number): string {
-  const thisYear = new Date(time * 1000).getFullYear() === new Date().getFullYear();
-  return write(time, { month: "long", day: "numeric", ...(thisYear ? {} : { year: "numeric" }) });
-}
-
 export const date = (time: number) => write(time, { day: "numeric", month: "short", year: "numeric" });
+
+/** A day in the activity feed: "Today", "Yesterday", "December 5", or "Dec 5, 2025" in an earlier year. */
+export function day(time: number): string {
+  const then = new Date(time * 1000);
+  const today = new Date();
+  if (then.toDateString() === today.toDateString()) return "Today";
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (then.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return then.getFullYear() === today.getFullYear() ? write(time, { month: "long", day: "numeric" }) : date(time);
+}
 
 /** A release date, which RetroAchievements may know only to the month or the year. */
 export const releaseDate = (time: number, precision: "day" | "month" | "year" | null) =>
@@ -33,11 +37,11 @@ export const releaseDate = (time: number, precision: "day" | "month" | "year" | 
     ...(precision === "month" || precision === "year" ? {} : { day: "numeric" }),
   });
 
-/** "Today, 14:05" or "5 Dec 2026, 14:05" */
+/** "Today, 14:05" or "Dec 5, 2026, 14:05" */
 export function moment(time: number): string {
   const then = new Date(time * 1000);
   const isToday = then.toDateString() === new Date().toDateString();
-  const clock = then.toLocaleTimeString(locales(), { hour: "2-digit", minute: "2-digit" });
+  const clock = then.toLocaleTimeString(numberLocales(), { hour: "2-digit", minute: "2-digit" });
   return `${isToday ? "Today" : date(time)}, ${clock}`;
 }
 

@@ -55,18 +55,27 @@ export const styles = `
 .emu-ra-list .emu-ra-person { padding: 6px 10px; }
 .emu-ra-list .emu-ra-person > :last-child { margin-left: auto; }
 
-.emu-ra-day { display: flex; align-items: center; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;
+.emu-ra-day { display: flex; align-items: center; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;
   color: #8a8a8a; margin-bottom: 4px; }
 .emu-ra-day::after { content: ""; flex: 1; height: 1px; margin-left: 8px; background: rgba(255, 255, 255, 0.1); }
-.emu-ra-entry { background: rgba(172, 178, 201, 0.14); margin-bottom: 16px; }
-.emu-ra-entry-head { display: flex; align-items: center; gap: 8px; padding: 6px; font-size: 14px; color: #8a8a8a;
-  background: rgba(172, 178, 201, 0.1); }
-.emu-ra-entry-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
-  padding: 24px; }
-.emu-ra-unlock { display: flex; gap: 8px; min-width: 0; }
-.emu-ra-unlock img { width: 64px; height: 64px; }
-.emu-ra-unlock-title { font-size: 14px; color: #fff; }
-.emu-ra-unlock-description { font-size: 13px; line-height: 16px; color: #969ba1; }
+.emu-ra-entry { margin-bottom: 16px; }
+.emu-ra-entry-head { display: flex; align-items: center; gap: 8px; height: 36px; padding: 4px 6px; font-size: 14px;
+  color: #8a8a8a; background: rgba(172, 178, 201, 0.14); }
+.emu-ra-row.emu-ra-unlocks { margin: 0; padding: 12px; scroll-padding: 0 12px; background: rgba(172, 178, 201, 0.14);
+  box-shadow: inset 0 7px 10px rgba(0, 0, 0, 0.15); }
+.emu-ra-unlock { display: flex; align-items: center; flex-shrink: 0; max-width: 33%; margin: 6px;
+  padding: 6px 10px 6px 6px; }
+.emu-ra-unlock.gpfocus { background: rgba(172, 178, 201, 0.14); }
+.emu-ra-unlock > :first-child { flex-shrink: 0; width: 64px; height: 64px; margin-right: 9px; }
+.emu-ra-unlock > :last-child { min-width: 0; }
+.emu-ra-unlock-title { font-size: 14px; line-height: 16px; font-weight: 300; color: rgba(255, 255, 255, 0.88); }
+.emu-ra-unlock-title .emu-ra-label-hardcore { display: inline-block; vertical-align: top; }
+.emu-ra-unlock-description { font-size: 13px; line-height: 16px; font-weight: 300; color: rgba(255, 255, 255, 0.5);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.emu-ra-unlock-more { position: relative; overflow: hidden; }
+.emu-ra-unlock-more img { width: 100%; height: 100%; filter: blur(3px) brightness(0.6) saturate(2); }
+.emu-ra-unlock-more span { position: absolute; inset: 0; font-size: 15px; line-height: 64px; letter-spacing: 1px;
+  text-align: center; color: #fff; text-shadow: 1px 1px 1px #000; }
 
 .emu-ra-comments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .emu-ra-comment { display: flex; flex-direction: column; background: #23262e;

@@ -4,11 +4,13 @@ declare const LocalizationManager: { GetPreferredLocales?(): string[] } | undefi
 
 let config: { COUNTRY?: string } | undefined;
 
-/** The locales Steam writes numbers and dates with: the player's language, as used in their country. */
-export function steamLocales(): string[] | undefined {
-  const languages =
-    typeof LocalizationManager === "undefined" ? undefined : LocalizationManager.GetPreferredLocales?.();
+/** The locales Steam writes dates with on a game's page: the player's language alone. */
+export const dateLocales = (): string[] | undefined =>
+  typeof LocalizationManager === "undefined" ? undefined : LocalizationManager.GetPreferredLocales?.();
+
+/** The locales Steam writes numbers with: the player's language, as used in their country. */
+export function numberLocales(): string[] | undefined {
   config ??= findVar((value) => typeof value?.COUNTRY === "string" && typeof value.LANGUAGE === "string") ?? {};
   const country = config?.COUNTRY;
-  return languages?.map((language) => (country && language.length === 2 ? `${language}-${country}` : language));
+  return dateLocales()?.map((language) => (country && language.length === 2 ? `${language}-${country}` : language));
 }

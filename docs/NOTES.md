@@ -84,6 +84,9 @@ Steam draws "Last Played" and "Play Time" next to the Play button when the page'
 
 Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam game with `getComputedStyle`. Steam's own class names change between builds, so they are not used.
 
+- An activity row holds seven achievements, then a tile with how many more there are. Steam's code calls this `maxshown:7`.
+- Steam writes dates on a game's page in the player's language alone (`LocalizeRtime32ToShorterDate`), so a player in Indonesia who uses English sees "December 29". Its achievements page adds the country, and writes "16 Sept 2025".
+
 ## RetroAchievements
 
 - A subset is a game of its own in the web API, titled `Game [Subset - Name]`, with the player's progress under its own id. The plugin finds them by title in the list it already has. A title may name two games, as in `Red Version | Blue Version [Subset - Name]`. In the Nintendo DS list this finds the game of all 52 subsets that have achievements. A subset with a different title would not be shown. RA's newer API (v2, `games/<id>?include=achievementSets`) links sets to games directly but gives no id for the progress call.

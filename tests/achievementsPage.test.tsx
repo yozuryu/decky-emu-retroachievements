@@ -159,6 +159,14 @@ test("gives Steam every set and opens its page", () => {
   expect(steam.navigate).toHaveBeenCalledExactlyOnceWith("/library/app/1/achievements/my/individual");
 });
 
+test("opens the page of a followed player", () => {
+  page?.open(1, content, "Friend");
+  const accountId = BigInt(followed().played_ever[0].steamid) - 76561197960265728n;
+  expect(steam.navigate).toHaveBeenLastCalledWith(`/library/app/1/achievements/friend/${accountId}/individual`);
+  page?.open(1, content, "Stranger");
+  expect(steam.navigate).toHaveBeenLastCalledWith("/library/app/1/achievements/my/individual");
+});
+
 test("gives Steam the players to compare with", () => {
   page?.open(1, content);
   const { played_ever } = followed();

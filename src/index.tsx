@@ -26,7 +26,7 @@ export default definePlugin(() => {
   });
   const removePanels = addPanels(
     {
-      activity: withPlayTime({ place: "after", show: (game) => <ActivityTab {...game} /> }),
+      activity: withPlayTime({ place: "after", show: (game) => <ActivityTab {...game} page={page} /> }),
       achievements: withPlayTime({ place: "before", show: (game) => <YourStuffTab {...game} page={page} /> }),
       friends: withPlayTime({ place: "after", show: (game) => <CommunityTab {...game} /> }),
       info: withPlayTime({
