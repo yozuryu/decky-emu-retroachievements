@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 REPOSITORY = "yozuryu/decky-emu-retroachievements"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
+ZIP = "Emu-RetroAchievements.zip"
 TIMEOUT_SECONDS = 10
 MAX_AGE_SECONDS = 24 * 60 * 60
 
@@ -48,16 +49,15 @@ class Updates:
 
     def _release(self, answer: Any) -> dict[str, str]:
         """Refuses anything doubtful, because Decky removes the old version before it checks the new one's hash."""
-        file = f"{self._name}.zip"
         try:
             version = re.fullmatch(r"v(\d+\.\d+\.\d+)", answer["tag_name"], re.ASCII)
-            digest = next(asset["digest"] for asset in answer["assets"] if asset["name"] == file)
+            digest = next(asset["digest"] for asset in answer["assets"] if asset["name"] == ZIP)
             hash = re.fullmatch(r"sha256:([0-9a-f]{64})", digest)
         except (KeyError, TypeError, StopIteration):
             raise CheckFailed("unexpected answer") from None
         if not version or not hash:
             raise CheckFailed("unexpected version or hash")
-        address = f"https://github.com/{REPOSITORY}/releases/download/v{version[1]}/{file}"
+        address = f"https://github.com/{REPOSITORY}/releases/download/v{version[1]}/{ZIP}"
         return {"name": self._name, "version": version[1], "address": address, "hash": hash[1]}
 
 

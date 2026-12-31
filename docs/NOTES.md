@@ -80,6 +80,11 @@ Steam draws "Last Played" and "Play Time" next to the Play button when the page'
 - `API_GetGameInfoAndUserProgress` gives the time, but not the date. The date comes from `API_GetUserRecentlyPlayedGames`, which has the last 50 games. For older ones the date of the latest unlock is used.
 - RA counts only time played with an emulator that is signed in to it. Time in a subset that has its own version of the game is not included.
 
+## Name in Decky
+
+- Decky's menu shows the `name` in `plugin.json`. Settings, data, and logs are kept by the name of the folder instead (`plugin_directory` in Decky's `sandboxed_plugin.py`).
+- Changing `name` breaks one update. Decky removes the old version, unpacks the new one, looks for it by the old name (`find_plugin_folder` in `browser.py`), and stops. After a restart of Decky it runs under the new name, still signed in, and later updates work. This was tried with 0.0.5 on Decky 4.0.1-pre1.
+
 ## Look of the tabs
 
 Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam game with `getComputedStyle`. Steam's own class names change between builds, so they are not used.

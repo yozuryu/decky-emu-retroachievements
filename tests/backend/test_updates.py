@@ -16,7 +16,7 @@ def release(version: str, **asset: str | None) -> dict[str, Any]:
         "tag_name": f"v{version}",
         "assets": [
             {"name": "notes.txt", "digest": None},
-            {"name": "Plugin.zip", "digest": f"sha256:{HASH}", "browser_download_url": "https://example.com/", **asset},
+            {"name": updates.ZIP, "digest": f"sha256:{HASH}", "browser_download_url": "https://example.com/", **asset},
         ],
     }
 
@@ -53,7 +53,7 @@ class UpdatesTest(unittest.TestCase):
             {
                 "name": "Plugin",
                 "version": "0.10.0",
-                "address": f"https://github.com/{updates.REPOSITORY}/releases/download/v0.10.0/Plugin.zip",
+                "address": f"https://github.com/{updates.REPOSITORY}/releases/download/v0.10.0/{updates.ZIP}",
                 "hash": HASH,
             },
         )

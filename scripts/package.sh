@@ -1,10 +1,10 @@
 #!/bin/sh
 # Builds out/<name>.zip in the layout Decky installs from.
-# When installing from a URL, Decky finds the installed copy by the name of the zip,
-# so it has to match the name in plugin.json. A space would not match.
+# The folder's name is not the plugin's: Decky keeps the settings in a folder with the same name, so it has to stay.
+# updates.py expects the zip under this name.
 set -eu
 cd "$(dirname "$0")/.."
-name=$(node -p 'JSON.parse(fs.readFileSync("plugin.json", "utf8")).name')
+name=Emu-RetroAchievements
 pnpm run build
 rm -rf out
 mkdir -p "out/$name"

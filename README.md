@@ -82,6 +82,8 @@ You'll need Decky Loader 4 and a Steam client from December 2026 or newer.
 
 When there's a new version, an **Update** button shows up in the plugin's menu. **Check for Updates** looks right away. Version 0.0.1 doesn't have that button yet, so update that one by installing it again from the same URL.
 
+The update from 0.0.5 or older to 0.0.6 stops at "Installing plugin", because the plugin's name in Decky changed. Restart your Steam Deck to finish it. You stay signed in.
+
 ## Set up
 
 1. Add your emulated games to Steam as non-Steam games. EmuDeck can do this for you.

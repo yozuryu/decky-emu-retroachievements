@@ -28,7 +28,7 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         decky: Any = ModuleType("decky")
         decky.DECKY_PLUGIN_SETTINGS_DIR = str(self.folder)
         decky.DECKY_PLUGIN_RUNTIME_DIR = str(self.folder / "data")
-        decky.DECKY_PLUGIN_NAME, decky.DECKY_PLUGIN_VERSION = "Emu-RetroAchievements", "1.2.3"
+        decky.DECKY_PLUGIN_NAME, decky.DECKY_PLUGIN_VERSION = "Emu RetroAchievements", "1.2.3"
         decky.logger = logger
         certifi: Any = ModuleType("certifi")
         certifi.where = lambda: None

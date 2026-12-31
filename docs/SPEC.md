@@ -2,7 +2,7 @@
 
 When a player opens an emulated game in Steam's Gaming Mode, the game page shows real RetroAchievements (RA) data where it would otherwise be empty. An emulated game is a non-Steam shortcut that launches a ROM.
 
-Decky calls the plugin `Emu-RetroAchievements`. Its public name is Decky Emu RetroAchievements.
+Decky's menu calls the plugin Emu RetroAchievements. Its folder and zip are named `Emu-RetroAchievements`, and its public name is Decky Emu RetroAchievements.
 
 ## Scope
 

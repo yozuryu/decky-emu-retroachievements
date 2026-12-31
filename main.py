@@ -20,7 +20,7 @@ class Plugin:
         # Decky's own Python does not know where SteamOS keeps its certificates.
         ssl_context = ssl.create_default_context(cafile=certifi.where())
         # RA asks unofficial clients to say who they are. GitHub wants a name too.
-        user_agent = f"{decky.DECKY_PLUGIN_NAME}/{decky.DECKY_PLUGIN_VERSION}"
+        user_agent = f"{decky.DECKY_PLUGIN_NAME.replace(' ', '-')}/{decky.DECKY_PLUGIN_VERSION}"
         self._api = RaApi(ssl_context, user_agent)
         self._updates = Updates(decky.DECKY_PLUGIN_NAME, decky.DECKY_PLUGIN_VERSION, ssl_context, user_agent)
         self._account = AccountFile(Path(decky.DECKY_PLUGIN_SETTINGS_DIR) / "account.json")
