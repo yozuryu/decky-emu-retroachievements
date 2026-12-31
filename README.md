@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements: your RetroAchievements, right on the Steam game page">
+  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements. Your old games deserve achievements too.">
 </p>
 
 <p align="center">
@@ -28,51 +28,29 @@ Add an emulated game to Steam and you get a Play button and a mostly blank page.
 
 ## Features
 
-### Your progress, subsets included
+<img src="docs/images/your-stuff.webp" width="100%" alt="Every set counts. The base game, the subsets, that one weird challenge: they all get a card. Shown with three sets for Pokémon Emerald.">
 
-The base game and every subset get their own card in **Your Stuff**. Scroll through a row to see what each achievement is for. Anything you unlocked in hardcore gets a gold frame and a "Hardcore" tag.
+Your progress lives in **Your Stuff**. Scroll through a row to see what each achievement is for. Anything you unlocked in hardcore gets a gold frame and a "Hardcore" tag.
 
-<img src="docs/images/your-stuff.webp" width="100%" alt="The Your Stuff tab of Pokémon Emerald, with cards for the base game and two subsets">
+<img src="docs/images/achievements.webp" width="100%" alt="Just like a Steam game. It’s the real achievements page, shown here with Pokémon Emerald. Search it, sort it, check the global stats.">
 
-### The real Steam achievements page
+Hit **View All Achievements** and you land on the same page your Steam games use.
 
-Hit **View All Achievements** and you land on the same page your Steam games use. Search, sorting, and global stats all work, and you can compare yourself with anyone you follow on RetroAchievements.
+<img src="docs/images/compare.webp" width="100%" alt="You versus them: 7 of 66 achievements against 3 of 66 in The Minish Cap. Pick anyone you follow and see who’s ahead.">
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/achievements.webp" alt="Steam's achievements page, filled with three sets for Pokémon Emerald"></td>
-    <td width="50%"><img src="docs/images/compare.webp" alt="Steam's achievements page, comparing two players in The Minish Cap"></td>
-  </tr>
-  <tr>
-    <td align="center">All sets in one list</td>
-    <td align="center">See who's ahead</td>
-  </tr>
-</table>
+<img src="docs/images/activity.webp" width="100%" alt="Catch up. See what you and your friends unlocked, day by day.">
 
-### The other tabs, too
+<img src="docs/images/community.webp" width="100%" alt="Meet the locals. New masters, top scores, and what people are saying about the game.">
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/activity.webp" alt="The Activity tab, with achievements by day"></td>
-    <td width="50%"><img src="docs/images/community.webp" alt="The Community tab, with players and comments"></td>
-  </tr>
-  <tr>
-    <td><b>Activity.</b> What you and the people you follow have unlocked, day by day.</td>
-    <td><b>Community.</b> Who mastered it lately, high scores, leaderboards, and comments.</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/game-info.webp" alt="The Game Info tab, with box art, release details, and screenshots"></td>
-    <td width="50%"><img src="docs/images/menu.webp" alt="The plugin's menu, next to its list of scanned games"></td>
-  </tr>
-  <tr>
-    <td><b>Game Info.</b> Box art, release details, screenshots, and how long it usually takes to beat or master.</td>
-    <td><b>Decky's menu.</b> Scan all your emulated games in one go and see which ones have achievements.</td>
-  </tr>
-</table>
+The **Community** tab has the game's leaderboards as well.
 
-**Last Played** and **Play Time** next to the Play button come from RetroAchievements as well.
+<img src="docs/images/game-info.webp" width="100%" alt="Back of the box. Release details, screenshots, and how long it’ll take you, shown with The Minish Cap.">
 
-About the screenshots: the games and my progress are real, but I made up the other players and their comments. The art at the top of each page is from [SteamGridDB](https://www.steamgriddb.com). The plugin doesn't add that part.
+<img src="docs/images/menu.webp" width="100%" alt="One scan, every game. The plugin’s menu finds out what has achievements without opening each page.">
+
+And **Last Played** and **Play Time**, next to the Play button, come from RetroAchievements too.
+
+About the pictures: they're made from real screenshots with my own progress, but I made up the other players and their comments. The big game art is from [SteamGridDB](https://www.steamgriddb.com). The plugin doesn't add that part.
 
 ## Install
 
