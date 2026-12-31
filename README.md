@@ -72,9 +72,6 @@ Scan all your emulated games from the Decky menu to see which ones have achievem
 
 You'll need Decky Loader 4 and a Steam client from December 2026 or newer.
 
-> [!IMPORTANT]
-> There's no release yet, so the link below won't work. For now you'll have to [build it yourself](CONTRIBUTING.md#set-up).
-
 1. Turn on developer mode in Decky's settings.
 2. Go to the developer settings and install the plugin from this URL:
 
