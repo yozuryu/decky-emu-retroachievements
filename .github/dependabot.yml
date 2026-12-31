@@ -10,6 +10,17 @@ updates:
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
     groups: { npm: { patterns: ["*"] } }
+    ignore:
+      # Steam runs the plugin with its own React, so the tests use the version that Decky pins.
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "@types/react"
+      - dependency-name: "@types/react-dom"
+      # @decky/rollup needs these major versions.
+      - dependency-name: "rollup"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pip
     directory: /
     schedule: { interval: monthly }
