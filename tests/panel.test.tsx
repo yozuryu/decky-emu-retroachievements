@@ -43,12 +43,14 @@ vi.mock("@decky/ui", () => {
       ) : (
         <div>{children}</div>
       ),
-    SidebarNavigation: ({ pages }: { pages: { route: string; title: string; content: ReactNode }[] }) =>
-      pages.map(({ route, title, content }) => (
+    SidebarNavigation: ({ pages }: { pages: { route: string; title: string; content: ReactNode }[] }) => {
+      if (!pages.length) throw new Error("Steam's crashes without pages.");
+      return pages.map(({ route, title, content }) => (
         <section key={route} title={title} id={route}>
           {content}
         </section>
-      )),
+      ));
+    },
     DialogButton: ({ children, ...props }: { children: ReactNode; disabled: boolean; onClick(): void }) => (
       <button type="button" {...props}>
         {children}
@@ -223,6 +225,9 @@ test("scans every game, groups the results and opens a game", async () => {
   expect(lists[0].id).toBe(route);
   await press("Gamma");
   expect(steam.navigate).toHaveBeenCalledWith("/library/app/3");
+
+  await act(async () => forgetScan()); // the player clears the saved data in the menu
+  expect(page.textContent).toContain("No scanned games");
 });
 
 /** Lets the test decide when the backend is done with a game. */

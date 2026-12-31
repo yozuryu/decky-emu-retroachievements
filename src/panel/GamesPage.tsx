@@ -16,6 +16,15 @@ export function openGames(group: string) {
 /** A page of its own, because a library can have hundreds of games. */
 export function GamesPage() {
   const { groups } = groupGames(useScan().games);
+  // Steam's sidebar crashes without pages. The player can clear the saved data while this page is open.
+  if (!groups.length) {
+    return (
+      <div className="emu-ra-no-games">
+        <style>{styles}</style>
+        No scanned games
+      </div>
+    );
+  }
   return (
     <>
       <style>{styles}</style>

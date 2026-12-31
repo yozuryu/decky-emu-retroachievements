@@ -39,6 +39,7 @@ button.emu-ra-eye.emu-ra-eye { align-self: stretch; display: flex; width: auto; 
 .emu-ra-group.gpfocus, .emu-ra-scanned.gpfocus { background: #3d4450; }
 .emu-ra-scanned { padding: 10px 14px; background: rgba(103, 112, 123, 0.2); font-size: 15px; line-height: 20px;
   color: #dcdedf; }
+.emu-ra-no-games { padding: 80px 24px; font-size: 16px; text-align: center; color: #8b929a; }
 .emu-ra-scanned > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .emu-ra-saved { display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: #8b929a; }
