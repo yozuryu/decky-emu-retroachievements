@@ -8,7 +8,8 @@ export default definePlugin(() => {
   const removePanel = addActivityPanel(RaPanel, reportProblem);
 
   return {
-    name: "ra-game-page",
+    name: "Emu RetroAchievements",
+    titleView: <div>Emu RetroAchievements</div>,
     icon: <span>RA</span>,
     content: (
       <PanelSection>

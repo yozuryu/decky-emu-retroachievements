@@ -1,4 +1,4 @@
-# ra-game-page
+# Decky Emu RetroAchievements
 
 A [Decky Loader](https://decky.xyz) plugin that brings [RetroAchievements](https://retroachievements.org) to the game pages of emulated games in Steam's Gaming Mode.
 
@@ -11,7 +11,13 @@ Decky Loader 4 and a Steam client from December 2026 or later. So far it has onl
 ## Install
 
 1. In Decky's settings, turn on developer mode.
-2. In the developer settings, install the plugin from the zip of a release.
+2. In the developer settings, install the plugin from this address:
+
+   ```
+   https://github.com/yozuryu/decky-emu-retroachievements/releases/latest/download/Emu-RetroAchievements.zip
+   ```
+
+To update, install it again from the same address.
 
 The plugin is built using Claude Code. The Decky store does not accept plugins written mostly with AI, so it is only available here.
 
@@ -22,7 +28,7 @@ Requires Node.js 24 and pnpm 9.
 ```bash
 pnpm install
 pnpm run check     # lint, type check and tests
-pnpm run package   # builds out/ra-game-page.zip
+pnpm run package   # builds out/Emu-RetroAchievements.zip
 ```
 
 Everything that depends on Steam's private interface is in `src/steam/`. [docs/NOTES.md](docs/NOTES.md) explains how it works and what a Steam update may break.

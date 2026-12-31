@@ -53,4 +53,6 @@ All of this is in `src/steam/gamePage.tsx`.
 
 ## Testing on this Mac
 
+Run Decky with `LIVE_RELOAD=0`. Otherwise the first plugin install or update can hang it: Decky keeps its file watcher off on macOS, but `_install` in `backend/decky_loader/browser.py` turns it on again. The watcher then reloads the plugin in a loop, Decky stops answering, and the plugin disappears from Steam. Decky's own Example Plugin fails the same way. With `LIVE_RELOAD=0`, updating this plugin from a URL works. Seen with Decky 4.0.1-pre1; not checked on Linux.
+
 While the Mac is locked, Steam shows its screensaver, which blacks out screenshots and swallows key input. The tests cleared the screensaver's in-memory React state; no Steam setting was changed, and a UI reload restores it.

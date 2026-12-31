@@ -1,6 +1,6 @@
 # RetroAchievements on the Steam game page: spec
 
-Working folder name: `ra-game-page`. The public name is undecided. Do not use "Emuchievements" or anything close to it.
+Public name: Decky Emu RetroAchievements. Inside Decky: `Emu-RetroAchievements`.
 
 ## Goal
 
@@ -20,7 +20,7 @@ Show a small panel in the Activity tab of a non-Steam game's page.
 
 Acceptance criteria:
 
-1. The panel shows the plugin's working name, the game's Steam app id and its shortcut name.
+1. The panel shows the plugin's name, the game's Steam app id and its shortcut name.
 2. It appears only for non-Steam shortcuts. The page of a normal Steam game is unchanged.
 3. Steam's own content in that tab is kept.
 4. It survives leaving the page and returning, switching tabs, and moving between the test shortcut and a normal Steam game, without duplicate panels.

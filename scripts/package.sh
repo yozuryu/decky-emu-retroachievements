@@ -1,8 +1,10 @@
 #!/bin/sh
 # Builds out/<name>.zip in the layout Decky installs from.
+# When installing from a URL, Decky finds the installed copy by the name of the zip,
+# so it has to match the name in plugin.json. A space would not match.
 set -eu
 cd "$(dirname "$0")/.."
-name=$(node -p 'JSON.parse(fs.readFileSync("package.json", "utf8")).name')
+name=$(node -p 'JSON.parse(fs.readFileSync("plugin.json", "utf8")).name')
 pnpm run build
 rm -rf out
 mkdir -p "out/$name"

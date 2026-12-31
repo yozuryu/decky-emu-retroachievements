@@ -90,7 +90,7 @@ export function addActivityPanel(Panel: FC<ShortcutGame>, report: ReportProblem)
       rendered,
       undefined,
       rendered.props.children,
-      <PanelSlot key="ra-game-page" section={section} game={{ appId: appid, name: display_name }} />,
+      <PanelSlot key="emu-retroachievements" section={section} game={{ appId: appid, name: display_name }} />,
     );
   }
 

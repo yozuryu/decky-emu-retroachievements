@@ -1,8 +1,12 @@
 {
-  "name": "ra-game-page",
+  "name": "decky-emu-retroachievements",
   "version": "0.0.1",
   "description": "Shows RetroAchievements information on the page of a non-Steam game.",
   "author": "yozuryu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yozuryu/decky-emu-retroachievements.git"
+  },
   "type": "module",
   "private": true,
   "license": "MIT",
