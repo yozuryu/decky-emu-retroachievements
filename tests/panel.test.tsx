@@ -1,0 +1,252 @@
+import { act, type ChangeEventHandler, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useAccountVersion } from "../src/account";
+import type { GameStatus } from "../src/backend";
+import { Panel } from "../src/panel/Panel";
+import { forgetScan } from "../src/scan";
+
+const backend = vi.hoisted(() => ({ calls: {} as Record<string, (...args: unknown[]) => Promise<unknown>> }));
+const steam = vi.hoisted(() => ({ shortcuts: [] as { appId: number; name: string }[], navigate: vi.fn() }));
+
+vi.mock("../src/steam/shortcut", () => ({
+  listShortcuts: () => steam.shortcuts,
+  getLaunchCommand: async (appId: number) => `command ${appId}`,
+}));
+vi.mock("../src/tabs/parts", () => ({ openSite: vi.fn() }));
+
+vi.mock("@decky/api", () => ({
+  callable:
+    (method: string) =>
+    (...args: unknown[]) =>
+      backend.calls[method](...args),
+}));
+
+vi.mock("@decky/ui", () => {
+  const Group = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  return {
+    findVar: () => undefined,
+    PanelSection: Group,
+    Navigation: { CloseSideMenus: vi.fn(), Navigate: steam.navigate },
+    Focusable: ({ children, onActivate }: { children?: ReactNode; onActivate?(): void }) =>
+      onActivate ? (
+        <button type="button" onClick={onActivate}>
+          {children}
+        </button>
+      ) : (
+        <div>{children}</div>
+      ),
+    DialogButton: ({ children, disabled, onClick }: { children: ReactNode; disabled: boolean; onClick(): void }) => (
+      <button type="button" disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
+    ),
+    // Like Steam's: `type` reaches the input, `bIsPassword` does nothing.
+    TextField: (props: { type?: string; value: string; onChange: ChangeEventHandler<HTMLInputElement> }) => (
+      <input type={props.type ?? "text"} value={props.value} onChange={props.onChange} />
+    ),
+  };
+});
+
+const KEY = "secret-key";
+const Version = () => <i>{useAccountVersion()}</i>;
+
+let root: Root;
+let page: HTMLElement;
+
+const open = () =>
+  act(async () =>
+    root.render(
+      <>
+        <Panel />
+        <Version />
+      </>,
+    ),
+  );
+const button = (text: string) =>
+  [...page.querySelectorAll("button")].find((found) => found.textContent?.startsWith(text)) as HTMLButtonElement;
+const version = () => Number(page.querySelector("i")?.textContent);
+const press = (text: string) => act(async () => button(text).click());
+
+async function type(field: "text" | "password", value: string) {
+  const input = page.querySelector(`input[type=${field}]`) as HTMLInputElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+async function submit() {
+  await type("text", "player");
+  await type("password", KEY);
+  await press("Sign In");
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  backend.calls = {
+    get_username: vi.fn(async () => null),
+    sign_in: vi.fn(async () => ({ username: "Player" })),
+    sign_out: vi.fn(async () => undefined),
+    log_warning: vi.fn(async () => undefined),
+    saved_scan: vi.fn(async () => null),
+    save_scan: vi.fn(async () => 1_800_000_000),
+    saved_data: vi.fn(async () => ({ hashes: 3, lists: 2, bytes: 480_000 })),
+    clear_saved_data: vi.fn(async () => undefined),
+  };
+  steam.shortcuts = [];
+  forgetScan();
+  page = document.body.appendChild(document.createElement("div"));
+  root = createRoot(page);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  page.remove();
+  vi.unstubAllGlobals();
+});
+
+test("signs in, then out, and tells open game pages each time", async () => {
+  await open();
+  expect(button("Sign In").disabled).toBe(true);
+  const before = version();
+
+  await submit();
+  expect(page.textContent).toContain("Player");
+  expect(page.querySelector("input")).toBeNull();
+  expect(version()).toBe(before + 1);
+
+  await press("Sign Out");
+  expect(backend.calls.sign_out).toHaveBeenCalledOnce();
+  expect(page.querySelector<HTMLInputElement>("input[type=password]")?.value).toBe("");
+  expect(version()).toBe(before + 2);
+});
+
+test("sends the key in a form that does not show when it is printed", async () => {
+  await open();
+  await submit();
+  const args = vi.mocked(backend.calls.sign_in).mock.calls[0];
+  expect(JSON.stringify(args)).toBe(JSON.stringify(["player", KEY]));
+  expect(String(args)).toBe("player,[object Object]");
+});
+
+test("explains a refused key and lets the player correct it", async () => {
+  backend.calls.sign_in = async () => ({ error: "key-rejected" });
+  await open();
+  await submit();
+  expect(page.textContent).toContain("did not accept this key");
+  expect(button("Sign In").disabled).toBe(false);
+});
+
+test("recovers when the backend fails", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  backend.calls.sign_in = async () => {
+    throw new Error("backend is gone");
+  };
+  await open();
+  await submit();
+  expect(page.textContent).toContain("Something went wrong");
+  expect(button("Sign In").disabled).toBe(false);
+  expect(backend.calls.log_warning).toHaveBeenCalledOnce();
+});
+
+const matched = (title: string): GameStatus => ({
+  state: "matched",
+  file: `${title}.nds`,
+  game: { id: 1, title, system: "Nintendo DS", achievements: 76, points: 686, icon: "" } as never,
+});
+
+function signedInWith(statuses: Record<string, GameStatus>) {
+  backend.calls.get_username = async () => "Player";
+  steam.shortcuts = Object.keys(statuses).map((name, index) => ({ appId: index + 1, name }));
+  backend.calls.identify = vi.fn(async (command) => Object.values(statuses)[Number(String(command).slice(8)) - 1]);
+}
+
+test("scans every game, groups the results and opens a game", async () => {
+  signedInWith({ Alpha: matched("Alpha"), Beta: { state: "not-a-rom" }, Gamma: matched("Gamma") });
+  await open();
+  await press("Scan Games");
+  expect(page.textContent).toContain("2 of 3 with achievements");
+  expect(button("Not emulated").textContent).toBe("Not emulated1");
+  const [games] = vi.mocked(backend.calls.save_scan).mock.calls[0] as [{ name: string }[]];
+  expect(games.map(({ name }) => name)).toEqual(["Alpha", "Beta", "Gamma"]);
+
+  expect(button("Gamma")).toBeUndefined();
+  await press("With achievements");
+  await press("Gamma");
+  expect(steam.navigate).toHaveBeenCalledWith("/library/app/3");
+});
+
+test("shows the progress, also after the menu was closed, and stops when asked", async () => {
+  signedInWith({ Alpha: matched("Alpha"), Beta: matched("Beta") });
+  let answer = (_: GameStatus) => {};
+  backend.calls.identify = vi.fn(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
+  await open();
+  await press("Scan Games");
+  expect(page.textContent).toContain("1 of 2");
+  expect(button("Sign Out").disabled).toBe(true);
+  expect(button("Clear").disabled).toBe(true);
+
+  await act(async () => root.render(null));
+  await open();
+  expect(page.textContent).toContain("1 of 2");
+
+  await press("Stop");
+  await act(async () => answer(matched("Alpha")));
+  expect(backend.calls.identify).toHaveBeenCalledOnce();
+  expect(page.textContent).toContain("1 of 1 with achievements");
+  expect(page.textContent).toContain("1 game not scanned");
+});
+
+test("stops when RetroAchievements does not answer, and keeps the earlier results", async () => {
+  signedInWith({ Alpha: { state: "unavailable", file: "a.nds", reason: "no-answer" }, Beta: matched("Beta") });
+  const saved = [{ appId: 1, name: "Alpha", status: matched("Alpha") }];
+  backend.calls.saved_scan = async () => ({ time: 1_700_000_000, games: saved });
+  await open();
+  await press("Scan Again");
+  expect(backend.calls.identify).toHaveBeenCalledOnce();
+  expect(backend.calls.save_scan).not.toHaveBeenCalled();
+  expect(page.textContent).toContain("did not answer");
+  expect(page.textContent).toContain("1 of 1 with achievements");
+});
+
+test("goes on when one game cannot be checked", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  signedInWith({ Alpha: matched("Alpha"), Beta: matched("Beta") });
+  backend.calls.identify = vi.fn(async (command) => {
+    if (command === "command 1") throw new Error("broken");
+    return matched("Beta");
+  });
+  await open();
+  await press("Scan Games");
+  expect(page.textContent).toContain("1 of 2 with achievements");
+  expect(button("Could not be read")).toBeDefined();
+});
+
+test("leaves out games that are no longer in the library", async () => {
+  signedInWith({ Alpha: matched("Alpha") });
+  const saved = [1, 9].map((appId) => ({ appId, name: `Game ${appId}`, status: matched("") }));
+  backend.calls.saved_scan = async () => ({ time: 1_700_000_000, games: saved });
+  await open();
+  expect(page.textContent).toContain("1 of 1 with achievements");
+});
+
+test("clears the saved data and stays signed in", async () => {
+  signedInWith({ Alpha: matched("Alpha") });
+  await open();
+  await press("Scan Games");
+  expect(page.textContent).toContain("469 KB");
+  const before = version();
+  backend.calls.saved_data = async () => ({ hashes: 0, lists: 0, bytes: 0 });
+  await press("Clear");
+  expect(backend.calls.clear_saved_data).toHaveBeenCalledOnce();
+  expect(backend.calls.sign_out).not.toHaveBeenCalled();
+  expect(version()).toBe(before + 1);
+  expect(button("Scan Games")).toBeDefined();
+  expect(button("Clear").disabled).toBe(true);
+});

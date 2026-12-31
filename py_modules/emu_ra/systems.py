@@ -60,6 +60,7 @@ SYSTEMS = (
 )
 
 GAME_BOY, GAME_BOY_COLOR = (next(s for s in SYSTEMS if s.id == id) for id in (4, 6))
+BY_ID = {system.id: system for system in SYSTEMS}
 BY_FOLDER = {folder: system for system in SYSTEMS for folder in system.folders}
 BY_EXTENSION = {extension: system for system in SYSTEMS for extension in system.extensions}
 

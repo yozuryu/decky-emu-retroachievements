@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 from emu_ra.identify import Identifier
 from emu_ra.ra_api import RaApi
-from emu_ra.storage import Account, AccountFile, GameLists
+from emu_ra.roms import open_rom
+from emu_ra.storage import Account, AccountFile, GameLists, Hashes
 
 from .fake_ra import KEY, FakeRa
 from .test_hashing import BODY, BODY_HASH
@@ -23,6 +24,7 @@ class IdentifyTest(FakeRa):
     def setUp(self) -> None:
         super().setUp()
         self.games = [ra_game()]
+        self.version = "1.0"
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.account = AccountFile(self.folder / "account.json")
         self.account.save(Account("Player", KEY))
@@ -30,8 +32,9 @@ class IdentifyTest(FakeRa):
         self.restart()
 
     def restart(self) -> None:
-        lists = GameLists(self.folder / "lists", RaApi(None, "Test/1.0"))
-        self.identifier = Identifier(self.account, lists)
+        self.lists = GameLists(self.folder / "lists", RaApi(None, "Test/1.0"))
+        self.hashes = Hashes(self.folder / "hashes.json", self.version)
+        self.identifier = Identifier(self.account, self.lists, self.hashes)
 
     def write(self, name: str, data: bytes) -> Path:
         path = self.folder / name
@@ -69,9 +72,8 @@ class IdentifyTest(FakeRa):
         ]
         for number, (state, reason, rom, server) in enumerate(cases):
             with self.subTest(state=state, reason=reason, server=server), patch.dict(vars(self), server):
-                self.identifier = Identifier(
-                    self.account, GameLists(self.folder / f"lists{number}", RaApi(None, "Test/1.0"))
-                )
+                lists = GameLists(self.folder / f"lists{number}", RaApi(None, "Test/1.0"))
+                self.identifier = Identifier(self.account, lists, Hashes(self.folder / "hashes.json", self.version))
                 result = self.identify(rom)
                 self.assertEqual((result["state"], result.get("reason")), (state, reason))
 
@@ -123,6 +125,30 @@ class IdentifyTest(FakeRa):
         self.identify()
         self.rom.write_bytes(b"something else")
         self.assertEqual(self.identify()["state"], "unknown-hash")
+
+    def test_reads_a_rom_once_per_version_of_the_plugin(self) -> None:
+        with patch("emu_ra.identify.open_rom", wraps=open_rom) as opened:
+            for version, times in [("1.0", 1), ("1.0", 1), ("1.1", 2)]:
+                self.version = version
+                self.restart()
+                self.assertEqual(self.identify()["state"], "matched")
+                self.assertEqual(opened.call_count, times)
+
+    def test_survives_damaged_hashes(self) -> None:
+        for damaged in (b"[]", b'{"version": "1.0", "files": {"a": [1]}}', b"{"):
+            self.write("hashes.json", damaged)
+            self.restart()
+            self.assertEqual(self.identify()["state"], "matched")
+
+    def test_forgets_hashes_and_lists(self) -> None:
+        self.identify()
+        self.assertEqual(len(self.hashes), 1)
+        self.hashes.clear()
+        self.lists.clear()
+        self.assertEqual(len(self.hashes), 0)
+        self.assertFalse((self.folder / "hashes.json").exists() or (self.folder / "lists").exists())
+        self.assertEqual(self.identify()["state"], "matched")
+        self.assertEqual(len(self.requests), 2)
 
     def test_works_when_the_list_cannot_be_saved(self) -> None:
         self.write("lists", b"a file where the folder should be")

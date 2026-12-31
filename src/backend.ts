@@ -125,6 +125,18 @@ export const signIn = (username: string, key: string) => callSignIn(username, { 
 export const signOut = callable<[], void>("sign_out");
 export const getUsername = callable<[], string | null>("get_username");
 export const identify = callable<[command: string], GameStatus>("identify");
+/** The outcome for one game of the last scan. "failed" means that something unexpected went wrong. */
+export interface ScannedGame {
+  appId: number;
+  name: string;
+  status: GameStatus | { state: "failed" };
+}
+
+export const savedScan = callable<[], { time: number; games: ScannedGame[] } | null>("saved_scan");
+/** Gives the time that is saved with it. */
+export const saveScan = callable<[games: ScannedGame[]], number>("save_scan");
+export const savedData = callable<[], { hashes: number; lists: number; bytes: number }>("saved_data");
+export const clearSavedData = callable<[], void>("clear_saved_data");
 export const logWarning = callable<[message: string], void>("log_warning");
 
 /** The last known details, however old. */

@@ -2,6 +2,17 @@
 
 const ANSWER_MS = 5_000;
 
+interface AppStore {
+  allApps: { appid: number; display_name: string; BIsShortcut(): boolean }[];
+}
+
+/** Every non-Steam game in the library, by name. */
+export const listShortcuts = () =>
+  [...(appStore as unknown as AppStore).allApps]
+    .filter((app) => app.BIsShortcut())
+    .map((app) => ({ appId: app.appid, name: app.display_name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
 /** The program and the launch options of a non-Steam game, as one command. */
 export function getLaunchCommand(appId: number): Promise<string> {
   return new Promise((resolve, reject) => {

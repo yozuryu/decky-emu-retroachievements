@@ -33,6 +33,20 @@ export const releaseDate = (time: number, precision: "day" | "month" | "year" | 
     ...(precision === "month" || precision === "year" ? {} : { day: "numeric" }),
   });
 
+/** "Today, 14:05" or "5 Dec 2026, 14:05" */
+export function moment(time: number): string {
+  const then = new Date(time * 1000);
+  const isToday = then.toDateString() === new Date().toDateString();
+  const clock = then.toLocaleTimeString(locales(), { hour: "2-digit", minute: "2-digit" });
+  return `${isToday ? "Today" : date(time)}, ${clock}`;
+}
+
+/** "470 KB", "1.2 MB" */
+export function fileSize(bytes: number): string {
+  const kilobytes = Math.ceil(bytes / 1024);
+  return kilobytes < 1024 ? `${number(kilobytes)} KB` : `${number(Math.round(kilobytes / 102.4) / 10)} MB`;
+}
+
 export function duration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   return minutes < 60 ? count(minutes, "minute") : count(Math.round(minutes / 6) / 10, "hour");

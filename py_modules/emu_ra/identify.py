@@ -9,15 +9,15 @@ from typing import Any
 from .hashing import NotAGame
 from .ra_api import KeyRejected, RaError
 from .roms import UnsupportedFile, find_rom, open_rom
-from .storage import AccountFile, GameLists
-from .systems import System, candidates
+from .storage import AccountFile, GameLists, Hashes
+from .systems import BY_ID, System, candidates
 
 
 class Identifier:
-    def __init__(self, account: AccountFile, lists: GameLists) -> None:
+    def __init__(self, account: AccountFile, lists: GameLists, hashes: Hashes) -> None:
         self._account = account
         self._lists = lists
-        self._hashes: dict[tuple[str, int, int], list[tuple[System, str]]] = {}
+        self._hashes = hashes
         self._lock = Lock()  # so two tabs opened quickly do not hash the same file twice
 
     def identify(self, command: str) -> dict[str, Any]:
@@ -64,18 +64,17 @@ class Identifier:
             return {"state": "unreadable", "reason": "damaged"}
 
     def _hash(self, rom: Path) -> list[tuple[System, str]]:
-        info = rom.stat()
-        known_as = (str(rom), info.st_size, info.st_mtime_ns)
-        if known_as not in self._hashes:
+        known = self._hashes.get(rom)
+        if known is None:
             with open_rom(rom) as (file, extension):
-                hashes = []
+                known = []
                 for system in candidates(rom.parent, extension):
                     file.seek(0)
                     try:
-                        hashes.append((system, system.hash(file)))
+                        known.append((system.id, system.hash(file)))
                     except NotAGame:
                         continue
-                if not hashes and candidates(rom.parent, extension):
+                if not known and candidates(rom.parent, extension):
                     raise NotAGame
-            self._hashes[known_as] = hashes
-        return self._hashes[known_as]
+            self._hashes.keep(rom, known)
+        return [(BY_ID[id], hash) for id, hash in known]

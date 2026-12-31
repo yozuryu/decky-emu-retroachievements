@@ -1,6 +1,8 @@
 import asyncio
 import ssl
+import time
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +11,7 @@ import decky
 from emu_ra.details import Details
 from emu_ra.identify import Identifier
 from emu_ra.ra_api import KeyRejected, RaApi, RaError, UnknownUser
-from emu_ra.storage import Account, AccountFile, GameLists
+from emu_ra.storage import Account, AccountFile, GameLists, Hashes, read_json, write_json
 
 
 class Plugin:
@@ -21,10 +23,12 @@ class Plugin:
             f"{decky.DECKY_PLUGIN_NAME}/{decky.DECKY_PLUGIN_VERSION}",
         )
         self._account = AccountFile(Path(decky.DECKY_PLUGIN_SETTINGS_DIR) / "account.json")
-        data = Path(decky.DECKY_PLUGIN_RUNTIME_DIR)
-        lists = GameLists(data / "game-lists", self._api)
-        self._identifier = Identifier(self._account, lists)
-        self._details = Details(data / "details", self._account, lists, self._api)
+        self._data = Path(decky.DECKY_PLUGIN_RUNTIME_DIR)
+        self._scan = self._data / "scan.json"
+        self._lists = GameLists(self._data / "game-lists", self._api)
+        self._hashes = Hashes(self._data / "hashes.json", decky.DECKY_PLUGIN_VERSION)
+        self._identifier = Identifier(self._account, self._lists, self._hashes)
+        self._details = Details(self._data / "details", self._account, self._lists, self._api)
 
     async def get_username(self) -> str | None:
         account = self._account.load()
@@ -51,6 +55,40 @@ class Plugin:
 
     async def identify(self, command: str) -> dict[str, Any]:
         return await asyncio.to_thread(self._identifier.identify, command)
+
+    async def saved_scan(self) -> Any:
+        """The outcome of the last scan as the interface gave it, or None."""
+        return await asyncio.to_thread(read_json, self._scan)
+
+    async def save_scan(self, games: list[Any]) -> int:
+        """Gives the time that is saved with it."""
+        now = int(time.time())
+        await asyncio.to_thread(write_json, self._scan, {"time": now, "games": games})
+        return now
+
+    async def saved_data(self) -> dict[str, int]:
+        """How much the plugin keeps, apart from the account."""
+
+        def measure() -> dict[str, int]:
+            lists = size = 0
+            for file in self._data.rglob("*.json"):
+                with suppress(FileNotFoundError):  # it may just have been replaced
+                    size += file.stat().st_size
+                    lists += file.parent.name == "game-lists"
+            return {"hashes": len(self._hashes), "lists": lists, "bytes": size}
+
+        return await asyncio.to_thread(measure)
+
+    async def clear_saved_data(self) -> None:
+        """Removes all of it. The account stays."""
+
+        def clear() -> None:
+            self._hashes.clear()
+            self._lists.clear()
+            self._details.forget()
+            self._scan.unlink(missing_ok=True)
+
+        await asyncio.to_thread(clear)
 
     async def saved_details(self, part: str, game_id: int) -> Any:
         """The last known details, however old, or None. Does not wait for RA."""

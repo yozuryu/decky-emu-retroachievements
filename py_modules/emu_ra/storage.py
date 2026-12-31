@@ -1,7 +1,8 @@
-"""What the plugin keeps on disk: the RA account, and RA's lists of games."""
+"""What the plugin keeps on disk: the RA account, RA's lists of games, and the hashes of the player's games."""
 
 import json
 import os
+import shutil
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -82,6 +83,11 @@ class GameLists:
     def find(self, system_id: int, hash: str, key: str) -> Game | None:
         return self._list(system_id, key).by_hash.get(hash)
 
+    def clear(self) -> None:
+        with self._lock:
+            self._loaded.clear()
+            shutil.rmtree(self._folder, ignore_errors=True)
+
     def subsets(self, system_id: int, game_id: int, key: str) -> list[tuple[int, str]]:
         """The id and name of each extra set of achievements for a game.
 
@@ -127,6 +133,41 @@ class GameLists:
         with suppress(OSError):  # without space to keep it, the list still works until the plugin restarts
             write_json(path, saved)
         return parsed
+
+
+class Hashes:
+    """The hashes of the files that were read before, so that a large one is read only once."""
+
+    def __init__(self, path: Path, version: str) -> None:
+        self._path = path
+        self._version = version  # a new version of the plugin may hash a file differently
+        self._files: dict[str, tuple[int, int, list[tuple[int, str]]]] = {}
+        saved = read_json(path)
+        with suppress(AttributeError, KeyError, TypeError, ValueError):
+            if saved["version"] == version:
+                self._files = {
+                    name: (int(size), int(changed), [(int(system), str(hash)) for system, hash in hashes])
+                    for name, (size, changed, hashes) in saved["files"].items()
+                }
+
+    def __len__(self) -> int:
+        return len(self._files)
+
+    def get(self, file: Path) -> list[tuple[int, str]] | None:
+        """The file's hash for each system it may be for, or None if it is new or has changed."""
+        info = file.stat()
+        size, changed, hashes = self._files.get(str(file), (0, 0, None))
+        return hashes if (size, changed) == (info.st_size, info.st_mtime_ns) else None
+
+    def keep(self, file: Path, hashes: list[tuple[int, str]]) -> None:
+        info = file.stat()
+        self._files[str(file)] = (info.st_size, info.st_mtime_ns, hashes)
+        with suppress(OSError):  # without space to keep them, they still work until the plugin restarts
+            write_json(self._path, {"version": self._version, "files": self._files})
+
+    def clear(self) -> None:
+        self._files.clear()
+        self._path.unlink(missing_ok=True)
 
 
 def _titles(title: str) -> set[str]:

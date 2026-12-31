@@ -1,7 +1,8 @@
 import { definePlugin } from "@decky/api";
-import { AccountSettings } from "./AccountSettings";
 import { reportProblem } from "./log";
 import { PlayTime } from "./PlayTime";
+import { Panel } from "./panel/Panel";
+import { TrophyIcon } from "./panel/TrophyIcon";
 import { connectAchievementsPage } from "./steam/achievementsPage";
 import { addPanels, type PanelPlacement } from "./steam/gamePage";
 import { connectPlayBar } from "./steam/playBar";
@@ -36,9 +37,9 @@ export default definePlugin(() => {
 
   return {
     name: "Emu RetroAchievements",
-    titleView: <div>Emu RetroAchievements</div>,
-    icon: <span>RA</span>,
-    content: <AccountSettings />,
+    titleView: <div style={{ fontSize: "17px", whiteSpace: "nowrap" }}>Emu RetroAchievements</div>,
+    icon: <TrophyIcon />,
+    content: <Panel />,
     onDismount() {
       removePanels();
       bar.disconnect();

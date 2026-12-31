@@ -93,8 +93,11 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - RA answers 403 to Python's default user agent and 401 to a wrong key. It asks unofficial clients to send a unique, descriptive user agent, so the plugin sends its name and version.
 - RA asks for `API_GetGameList` answers to be cached for long, so each system's list is kept for a week. If RA cannot be reached, an older list is used.
 
+- A scan takes one request for each system without a saved list, however many games there are.
+
 ## Choices that are easy to undo by accident
 
+- "Sign Out" is the last button in the menu, because a controller starts at the first one.
 - The panel's slot is always there for a non-Steam game, even when the panel shows nothing. Steam's content would otherwise be mounted again when the panel appears.
 - The slot's key has the tab's name in it. Without it, a crash in one tab could carry over to another.
 - After a crash the panel stays off until the plugin reloads. Retrying on each visit would log a React error each time.

@@ -40,6 +40,12 @@ Open the plugin in Decky's menu and enter your RetroAchievements username and we
 
 The key is saved on your device in a file only your user can read. The plugin sends it only to retroachievements.org.
 
+## Scan games
+
+"Scan Games" in the same menu checks all non-Steam games and lists the results. A game is also checked when you open its page, so scanning is optional.
+
+Results are saved on your device. "Clear" under "Saved data" deletes them. You stay signed in.
+
 ## Development
 
 Requires Node.js 24, pnpm 9 and Python 3.11 or later.
