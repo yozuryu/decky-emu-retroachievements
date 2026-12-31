@@ -25,7 +25,7 @@ A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](h
 </p>
 
 > [!NOTE]
-> Work in progress. I've only tested it on Steam for Mac, not on a Steam Deck yet.
+> Work in progress. I've tested it on a Steam Deck and on Steam for Mac.
 
 ## Features
 
