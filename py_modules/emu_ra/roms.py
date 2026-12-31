@@ -1,43 +1,23 @@
 """Finds the ROM a shortcut launches, and reads it."""
 
-import lzma
 import os.path
 import re
 import zipfile
-import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import IO
+from typing import IO, TypeVar
 
-from .systems import CARTRIDGE_EXTENSIONS, UNSUPPORTED_EXTENSIONS, extension
+from .sevenzip import SevenZip
+from .systems import CARTRIDGE_EXTENSIONS, ROM_EXTENSIONS, extension
+from .unpack import UnsupportedFile
 
-ROM_EXTENSIONS = CARTRIDGE_EXTENSIONS | UNSUPPORTED_EXTENSIONS | {"zip"}
+_File = TypeVar("_File")
 
 # `shlex` would do this, but the Python inside Decky Loader does not include it.
 _WORD = re.compile(r"""(?:\\.|[^ \t\r\n"'\\]|"(?:\\.|[^"\\])*"|'[^']*')+""", re.DOTALL)
 _PIECE = re.compile(r"""\\(.)|"((?:\\.|[^"\\])*)"|'([^']*)'""", re.DOTALL)
 _ESCAPED_IN_QUOTES = re.compile(r"""\\(["\\])""")
-
-# What reading a damaged zip can raise. RuntimeError is for passwords and rare kinds of compression.
-DAMAGED_ZIP: tuple[type[Exception], ...] = (
-    zipfile.BadZipFile,
-    zlib.error,
-    lzma.LZMAError,
-    EOFError,
-    RuntimeError,
-    ValueError,
-)
-try:
-    from compression.zstd import ZstdError  # new in Python 3.14
-except ImportError:
-    pass
-else:
-    DAMAGED_ZIP += (ZstdError,)
-
-
-class UnsupportedFile(Exception):
-    """The file is of a kind this plugin cannot identify."""
 
 
 def split_command(command: str) -> list[str]:
@@ -66,20 +46,30 @@ def find_rom(command: str) -> Path | None:
 
 @contextmanager
 def open_rom(path: Path) -> Iterator[tuple[IO[bytes], str]]:
-    """Opens a ROM, looking inside a zip. Gives the file and its extension."""
-    if extension(path.name) != "zip":
-        with path.open("rb") as file:
-            yield file, extension(path.name)
+    """Opens a cartridge ROM, looking inside a zip or 7z. Gives the file and its extension."""
+    kind = extension(path.name)
+    if kind == "zip":
+        with zipfile.ZipFile(path) as archive:
+            game = _largest_rom([(info.filename, info.file_size, info) for info in archive.infolist()])
+            with archive.open(game) as file:
+                yield file, extension(game.filename)
         return
 
-    with zipfile.ZipFile(path) as archive:
-        games = [
-            entry
-            for entry in archive.infolist()
-            if extension(entry.filename) in CARTRIDGE_EXTENSIONS and not entry.filename.startswith("__MACOSX/")
-        ]
-        if not games:
-            raise UnsupportedFile
-        game = max(games, key=lambda entry: entry.file_size)
-        with archive.open(game) as file:
-            yield file, extension(game.filename)
+    with path.open("rb") as file:
+        if kind == "7z":
+            packed = SevenZip(file)
+            entry = _largest_rom([(entry.name, entry.size, entry) for entry in packed.entries])
+            yield packed.open(entry), extension(entry.name)
+        else:
+            yield file, kind
+
+
+def _largest_rom(files: list[tuple[str, int, _File]]) -> _File:
+    games = [
+        (size, file)
+        for name, size, file in files
+        if extension(name) in CARTRIDGE_EXTENSIONS and not name.startswith("__MACOSX/")
+    ]
+    if not games:
+        raise UnsupportedFile
+    return max(games, key=lambda game: game[0])[1]

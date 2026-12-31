@@ -43,6 +43,7 @@ class HashingTest(unittest.TestCase):
             ("N64 n64", hashing.nintendo_64, swap(N64, 4), N64_HASH),
             ("DS", hashing.nintendo_ds, ds_game(), DS_HASH),
             ("DS with SuperCard header", hashing.nintendo_ds, SUPERCARD + ds_game(), DS_HASH),
+            ("Neo Geo", hashing.neo_geo, b"NEO\x01".ljust(4096, b"\xff") + BODY, BODY_HASH),
             ("Arduboy", hashing.arduboy, b":10\r\n:20", "31ae35ee6169ec0495117a308e8ebafa"),
         ]
         for name, rule, data, expected in cases:
@@ -54,6 +55,8 @@ class HashingTest(unittest.TestCase):
             ("empty N64", hashing.nintendo_64, b""),
             ("text as N64", hashing.nintendo_64, b"hello"),
             ("N64 cut short", hashing.nintendo_64, swap(N64, 4)[:-1]),
+            ("Neo Geo without a game", hashing.neo_geo, b"NEO\x01".ljust(4096, b"\xff")),
+            ("text as Neo Geo", hashing.neo_geo, b"hello" * 999),
             ("DS without a full header", hashing.nintendo_ds, bytes(100)),
             ("DS with impossible sizes", hashing.nintendo_ds, b"\xff" * 1024),
             ("DS cut short", hashing.nintendo_ds, ds_game()[:1000]),

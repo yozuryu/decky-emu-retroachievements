@@ -1,4 +1,4 @@
-"""RetroAchievements' identification hashes for cartridge games.
+"""RetroAchievements' identification hashes for cartridge and arcade games.
 
 These follow the rules in RetroAchievements' rcheevos library (MIT), src/hash/rc_hash_rom.c.
 """
@@ -7,7 +7,8 @@ from collections.abc import Callable
 from hashlib import md5
 from typing import IO
 
-MAX_SIZE = 64 * 1024 * 1024
+from .unpack import MAX_SIZE
+
 DS_HEADER_SIZE = 0x160
 DS_ICON_SIZE = 0xA00
 DS_MAX_CODE_SIZE = 16 * 1024 * 1024
@@ -95,3 +96,18 @@ def arduboy(file: IO[bytes]) -> str:
     """Hashes a text file with every line ending turned into a newline, and one added at the end."""
     lines = file.read(MAX_SIZE).replace(b"\r\n", b"\n").replace(b"\r", b"\n")
     return _md5(lines if lines.endswith(b"\n") else lines + b"\n")
+
+
+def neo_geo(file: IO[bytes]) -> str:
+    """Hashes a .neo file without its header, whose text depends on the tool that made it."""
+    if not file.read(4096).startswith(b"NEO\x01"):
+        raise NotAGame
+    data = file.read(MAX_SIZE)
+    if not data:
+        raise NotAGame
+    return _md5(data)
+
+
+def arcade(name: str) -> str:
+    """RA identifies an arcade game by the name of its file, because emulators only accept the right contents."""
+    return _md5(name.encode())

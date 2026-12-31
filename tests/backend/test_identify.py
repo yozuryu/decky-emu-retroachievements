@@ -18,6 +18,7 @@ from hypothesis import strategies as st
 from .fake_ra import KEY, FakeRa
 from .test_hashing import BODY, BODY_HASH
 
+ARCADE_HASH = "a7946d9b269b67f7a6b1148d3f5d8155"  # of a file called sf2, from rcheevos
 DAY = 24 * 60 * 60
 
 
@@ -66,8 +67,13 @@ class IdentifyTest(FakeRa):
             ("no-set", None, self.rom, {"games": [ra_game(achievements=0)]}),
             ("unknown-hash", None, self.rom, {"games": [ra_game(hashes=("0" * 32,))]}),
             ("unreadable", "missing", self.folder / "gone.nes", {}),
-            ("unreadable", "unsupported", self.write("psx/disc.iso", b"x"), {}),
-            ("unreadable", "unsupported", self.write("psx/disc.bin", b"x"), {}),
+            ("unreadable", "missing", self.write("psx/game.m3u", b"gone.cue"), {}),
+            ("unreadable", "unsupported", self.write("wii/disc.wbfs", b"x"), {}),
+            ("unreadable", "unsupported", self.write("wii/disc.iso", b"x"), {}),
+            ("unreadable", "unsupported", self.write("psx/game.pbp", b"x"), {}),
+            ("unreadable", "damaged", self.write("psx/disc.iso", b"x"), {}),
+            ("unreadable", "damaged", self.write("psx/disc.chd", b"x"), {}),
+            ("unreadable", "damaged", self.write("nes/broken.7z", b"7z nonsense"), {}),
             ("unreadable", "damaged", self.write("n64/text.z64", b"hello"), {}),
             ("unreadable", "damaged", broken_zip, {}),
             ("unavailable", "no-answer", self.rom, {"status": 500}),
@@ -98,6 +104,16 @@ class IdentifyTest(FakeRa):
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(self.rom, "game.nes")
         self.assertEqual(self.identify(path)["state"], "matched")
+
+    def test_an_arcade_game_goes_by_its_name(self) -> None:
+        self.games = [ra_game(hashes=(ARCADE_HASH,))]
+        for name in ("sf2.zip", "sf2.7z"):
+            self.assertEqual(self.identify(self.write(f"arcade/{name}", b"never opened"))["game"]["system"], "Arcade")
+
+    def test_a_playlist_stands_for_its_first_disc(self) -> None:
+        self.write("nes/game.m3u", b"game.nes\nother.nes")
+        result = self.identify(self.folder / "nes/game.m3u")
+        self.assertEqual((result["state"], result["file"]), ("matched", "game.m3u"))
 
     def test_calls_a_damaged_zip_unreadable(self) -> None:
         random = Random(1)

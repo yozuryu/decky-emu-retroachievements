@@ -4,13 +4,28 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
+from . import hashing
+from .discs import first_in_playlist, open_disc
 from .hashing import NotAGame
 from .ra_api import KeyRejected, RaError
-from .roms import DAMAGED_ZIP, UnsupportedFile, find_rom, open_rom
+from .roms import find_rom, open_rom
 from .storage import AccountFile, GameLists, Hashes
-from .systems import BY_ID, System, candidates
+from .systems import (
+    ARCADE,
+    ARCHIVE_EXTENSIONS,
+    BY_ID,
+    DISC_EXTENSIONS,
+    DISC_SYSTEMS,
+    RAW_DISC_EXTENSIONS,
+    System,
+    candidates,
+    extension,
+    system_of_folder,
+)
+from .unpack import DAMAGED, UnsupportedFile
 
-_DAMAGED: tuple[type[Exception], ...] = (NotAGame, OSError, *DAMAGED_ZIP)
+_DAMAGED: tuple[type[Exception], ...] = (NotAGame, OSError, *DAMAGED)
+_LARGEST_CARTRIDGE = 32 * 1024 * 1024  # a larger .bin in a folder without a system's name is taken for a disc
 
 
 class Identifier:
@@ -63,17 +78,50 @@ class Identifier:
             return {"state": "unreadable", "reason": "damaged"}
 
     def _hash(self, rom: Path) -> list[tuple[System, str]]:
+        if extension(rom.name) == "m3u":
+            rom = first_in_playlist(rom)
         known = self._hashes.get(rom)
         if known is None:
-            with open_rom(rom) as (file, extension):
-                known = []
-                for system in candidates(rom.parent, extension):
-                    file.seek(0)
-                    try:
-                        known.append((system.id, system.hash(file)))
-                    except NotAGame:
-                        continue
-                if not known and candidates(rom.parent, extension):
-                    raise NotAGame
+            known = [(system.id, hash) for system, hash in _hash_file(rom)]
             self._hashes.keep(rom, known)
         return [(BY_ID[id], hash) for id, hash in known]
+
+
+def _hash_file(rom: Path) -> list[tuple[System, str]]:
+    """The file's hash for each system it may be for. Empty when the plugin cannot tell what it is."""
+    kind = extension(rom.name)
+    home = system_of_folder(rom.parent)
+    if home is ARCADE and kind in ARCHIVE_EXTENSIONS:
+        return [(ARCADE, hashing.arcade(rom.stem))]
+    if kind in DISC_EXTENSIONS or (kind in RAW_DISC_EXTENSIONS and _is_disc(rom, home)):
+        return [_hash_disc(rom, home)]
+
+    found = []
+    with open_rom(rom) as (file, kind):
+        systems = candidates(rom.parent, kind)
+        for system in systems:
+            if system.hash:
+                file.seek(0)
+                try:
+                    found.append((system, system.hash(file)))
+                except NotAGame:
+                    continue
+    if systems and not found:
+        raise NotAGame
+    return found
+
+
+def _is_disc(rom: Path, home: System | None) -> bool:
+    return home.disc_hash is not None if home else rom.stat().st_size > _LARGEST_CARTRIDGE
+
+
+def _hash_disc(rom: Path, home: System | None) -> tuple[System, str]:
+    """Tries each system's rule. A rule only accepts discs of its own system."""
+    with open_disc(rom) as disc:
+        for system in dict.fromkeys((home, *DISC_SYSTEMS)):
+            if system and system.disc_hash:
+                try:
+                    return system, system.disc_hash(disc)
+                except NotAGame:
+                    continue
+    raise NotAGame if home and home.disc_hash else UnsupportedFile
