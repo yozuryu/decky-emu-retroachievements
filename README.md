@@ -14,6 +14,7 @@
   <a href="#set-up">Set up</a> ·
   <a href="#supported-games">Supported games</a> ·
   <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#faq">FAQ</a> ·
   <a href="#contributing">Contributing</a>
 </p>
 
@@ -79,7 +80,7 @@ You'll need Decky Loader 4 and a Steam client from December 2026 or newer.
    https://github.com/yozuryu/decky-emu-retroachievements/releases/latest/download/Emu-RetroAchievements.zip
    ```
 
-To update, just install it again from the same URL.
+When there's a new version, an **Update** button shows up at the top of the plugin's menu. Version 0.0.1 doesn't have that button yet, so update that one by installing it again from the same URL.
 
 ## Set up
 
@@ -129,6 +130,29 @@ If a game page is empty, check its **Activity** tab first. It'll tell you why. A
 - **Play time looks too low.** RetroAchievements only counts time played in an emulator that's signed in to it.
 - **The scan list is out of date.** Hit **Scan Again**.
 - **Everything vanished after a Steam update.** Steam probably changed something on the page. [Open an issue](CONTRIBUTING.md#report-a-bug).
+
+## FAQ
+
+**Does this unlock achievements?**
+No, your emulator does that. Turn on RetroAchievements in the emulator and sign in there too. This plugin only shows what you've unlocked.
+
+**Which emulators does it work with?**
+Any of them, as long as the Steam shortcut launches the game file directly. A shortcut that only opens the emulator won't work.
+
+**Can my Steam friends see these achievements?**
+No, they only show up on your own device. Your Steam profile doesn't change.
+
+**Do ROM hacks and translations work?**
+Yes, if RetroAchievements knows that exact version of the file. If it doesn't, the game shows up as **Unknown version**.
+
+**What about the Wii, 3DS, or Switch?**
+RetroAchievements has no achievements for those, so there's nothing to show.
+
+**Does it work offline?**
+Games you've opened before show the last known data. Everything else needs a connection.
+
+**Why does it want an API key and not my password?**
+The key is enough to read your progress, so the plugin never needs your password. You can replace the key on retroachievements.org at any time.
 
 ## Contributing
 
