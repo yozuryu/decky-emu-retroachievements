@@ -1,3 +1,5 @@
+import { hardcoreFrame, hardcoreLabel } from "../hardcoreStyle";
+
 // Sizes and colours measured on the pages of Steam games. See docs/NOTES.md.
 export const styles = `
 .emu-ra { display: flex; flex-direction: column; gap: 16px; }
@@ -25,13 +27,16 @@ export const styles = `
 .emu-ra-locked .emu-ra-badge img { width: 52px; height: 52px; }
 .emu-ra-badge.emu-ra-open { width: 50%; box-sizing: border-box; padding: 8px; background: #3d4450; }
 .emu-ra-badge-text { display: flex; flex-direction: column; min-width: 0; margin-left: 8px; }
+.emu-ra-title { display: flex; gap: 8px; }
 .emu-ra-badge-title { font-size: 16px; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
 .emu-ra-badge-description { font-size: 13px; line-height: 16px; font-weight: 300; color: rgba(255, 255, 255, 0.5);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .emu-ra-locked .emu-ra-badge-description { -webkit-line-clamp: 1; }
-.emu-ra-badge-rate { font-size: 12px; color: #b8bcbf; margin-top: auto; white-space: nowrap; }
-.emu-ra img.emu-ra-hardcore { box-shadow: 0 0 0 2px #cc9a00; }
+.emu-ra-badge-rate { font-size: 12px; color: #b8bcbf; margin-top: auto; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.emu-ra .emu-ra-hardcore { ${hardcoreFrame} }
+.emu-ra-label-hardcore { ${hardcoreLabel} }
 
 .emu-ra-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; }
 .emu-ra-column-label { font-size: 12px; line-height: 22px; font-weight: 500; text-transform: uppercase; color: #8b929a; }

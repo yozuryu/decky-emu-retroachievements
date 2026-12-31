@@ -54,6 +54,7 @@ const achievement = (id: number, more: Partial<Achievement> = {}): Achievement =
   badge: `https://media/${id}.png`,
   lockedBadge: `https://media/${id}_lock.png`,
   rate: 50,
+  hardcoreRate: 25,
   unlocked: null,
   hardcore: false,
   ...more,
@@ -92,7 +93,11 @@ const details = (): Details => ({
 
 const unregister = vi.fn();
 let answers: boolean;
-let gameClosed: (change: { unAppID: number; bRunning: boolean }) => void;
+type Lifetime = { unAppID: number; bRunning: boolean };
+const lifetimeListeners = new Set<(change: Lifetime) => void>();
+const gameClosed = (change: Lifetime) => {
+  for (const listener of lifetimeListeners) listener(change);
+};
 let root: Root;
 let page: HTMLElement;
 
@@ -127,8 +132,8 @@ beforeEach(() => {
     },
     GameSessions: {
       RegisterForAppLifetimeNotifications(callback: typeof gameClosed) {
-        gameClosed = callback;
-        return { unregister() {} };
+        lifetimeListeners.add(callback);
+        return { unregister: () => lifetimeListeners.delete(callback) };
       },
     },
   });
@@ -188,11 +193,13 @@ test("Activity lists unlocks by day and player, newest first", async () => {
   const all = details();
   all.friends = {
     total: 1,
-    friends: [{ username: "Friend", achievements: [achievement(3, { unlocked: NOON + 60 })] }],
+    friends: [
+      { username: "Friend", sets: [{ id: 7, name: null, achievements: [achievement(3, { unlocked: NOON + 60 })] }] },
+    ],
   };
   answerWith(all);
   await open(<ActivityTab {...shortcut} />);
-  expect(text()).toContain("1 player you follow has played this game");
+  expect(text()).toContain("1 player you follow has played this gameFriend1/3");
   expect(text()).toMatch(
     /June 16, 2020Player achieved.*Title 2.*June 15, 2020Friend achieved.*Title 3.*Player achieved.*Title 1/,
   );
@@ -224,14 +231,15 @@ test("says when the details may be out of date", async () => {
 });
 
 test("loads new details when the game closes", async () => {
+  const loads = () => vi.mocked(backend.load).mock.calls.filter(([part]) => part === "progress").length;
   await open(<YourStuffTab {...shortcut} page={null} />);
-  expect(backend.load).toHaveBeenCalledTimes(1);
+  expect(loads()).toBe(1);
   await act(async () => gameClosed({ unAppID: 1, bRunning: true }));
   await act(async () => gameClosed({ unAppID: 2, bRunning: false }));
-  expect(backend.load).toHaveBeenCalledTimes(1);
+  expect(loads()).toBe(1);
   await act(async () => gameClosed({ unAppID: 1, bRunning: false }));
   await act(settle);
-  expect(backend.load).toHaveBeenCalledTimes(2);
+  expect(loads()).toBe(2);
 });
 
 test("asks for nothing when the player moves on at once", async () => {
@@ -243,14 +251,20 @@ test("asks for nothing when the player moves on at once", async () => {
 
 test("Your Stuff shows progress and opens Steam's page", async () => {
   const steamPage = { open: vi.fn(), disconnect() {} };
+  const all = details();
+  all.friends = { total: 1, friends: [{ username: "Friend", sets: [] }] };
+  answerWith(all);
   await open(<YourStuffTab {...shortcut} page={steamPage} />);
   expect(text()).toContain("You've unlocked 2/3 (67%)");
-  expect(text()).toContain("20 of 21 points · 1.5 hours played");
+  expect(text()).toContain("1 unlocked in hardcore · 20 of 21 points · 1.5 hours played");
   expect(text()).toContain("Title 2"); // the latest unlock is open
-  expect(text()).toContain("Hardcore");
+  expect(text()).toContain("50.0% of players have this achievement · 25.0% in hardcore");
+  expect(text()).toContain("Title 2HARDCORE");
+  const marked = page.querySelectorAll("img.emu-ra-hardcore");
+  expect([...marked].map((icon) => icon.getAttribute("src"))).toEqual(["https://media/2.png"]);
   expect(text()).not.toContain("Title 3");
   await press("View All Achievements");
-  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, details().progress.sets);
+  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, all.progress.sets, all.friends.friends);
 });
 
 test("Your Stuff opens the badge that has focus", async () => {

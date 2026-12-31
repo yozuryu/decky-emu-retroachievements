@@ -24,6 +24,7 @@ def achievement(id: int, awarded: int, earned: str | None = None, hardcore: bool
         "Type": None,
         "BadgeName": str(id),
         "NumAwarded": awarded,
+        "NumAwardedHardcore": awarded - 1,
         "DisplayOrder": -id,
     }
     if earned:
@@ -87,7 +88,8 @@ class DetailsTest(FakeRa):
         [achievements] = progress["sets"]
         self.assertIsNone(achievements["name"])
         locked, unlocked = achievements["achievements"]  # in RA's display order
-        self.assertEqual((locked["id"], locked["unlocked"], locked["hardcore"], locked["rate"]), (12, None, False, 30))
+        self.assertEqual((locked["id"], locked["unlocked"], locked["hardcore"]), (12, None, False))
+        self.assertEqual((locked["rate"], locked["hardcoreRate"]), (30, 20))
         self.assertEqual((unlocked["id"], unlocked["unlocked"], unlocked["hardcore"]), (11, 1767323045, True))
 
     def test_progress_includes_subsets_that_have_achievements(self) -> None:
@@ -143,7 +145,9 @@ class DetailsTest(FakeRa):
         friends = self.load("friends")
         self.assertEqual(friends["total"], 1)
         self.assertEqual(friends["friends"][0]["username"], "Friend")
-        self.assertEqual([item["id"] for item in friends["friends"][0]["achievements"]], [11])
+        # The fake answers every set of a player with the same achievements.
+        sets = [(one["name"], [item["id"] for item in one["achievements"]]) for one in friends["friends"][0]["sets"]]
+        self.assertEqual(sets, [(None, [11]), ("Bonus", [11]), ("Shared", [11])])
 
         self.answers[PROGRESS, "Player"] = game(4, achievement(41, 9))
         self.details.load("friends", NES, 4)

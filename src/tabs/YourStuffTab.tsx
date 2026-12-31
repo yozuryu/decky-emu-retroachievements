@@ -5,17 +5,19 @@ import { count, duration, number, percent } from "../format";
 import { useDetails, useGame } from "../gameData";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Badge, Button, Section, Tab } from "./parts";
+import { Badge, Button, Section, Tab, Title } from "./parts";
 
 type OpenAll = (() => void) | undefined;
 
 /** The player's achievements, one card for each set. */
 export function YourStuffTab({ appId, page }: ShortcutGame & { page: AchievementsPage | null }) {
-  const { data: progress } = useDetails("progress", appId, useGame(appId));
+  const game = useGame(appId);
+  const { data: progress } = useDetails("progress", appId, game);
+  const { data: friends } = useDetails("friends", appId, game);
   if (!progress?.sets[0].achievements.length) return null;
 
   const { sets } = progress;
-  const openAll = page ? () => page.open(appId, sets) : undefined;
+  const openAll = page ? () => page.open(appId, sets, friends?.friends ?? []) : undefined;
   return (
     <Tab before>
       <Section heading="Achievements">
@@ -95,13 +97,13 @@ function BadgeRow({ achievements, first, open }: BadgeRowProps) {
           <Badge achievement={achievement} />
           {achievement.id === selected && (
             <div className="emu-ra-badge-text">
-              <div className="emu-ra-badge-title">{achievement.title}</div>
+              <Title achievement={achievement} className="emu-ra-badge-title" />
               <div className="emu-ra-badge-description">{achievement.description}</div>
               <div className="emu-ra-badge-rate">
                 {[
                   `${percent(achievement.rate, 1)} of players have this achievement`,
+                  `${percent(achievement.hardcoreRate, 1)} in hardcore`,
                   count(achievement.points, "point"),
-                  ...(achievement.unlocked && achievement.hardcore ? ["Hardcore"] : []),
                   ...(!achievement.unlocked && achievement.type === "missable" ? ["Missable"] : []),
                 ].join(" · ")}
               </div>
@@ -123,7 +125,9 @@ const AWARDS = {
 function totals({ sets, playtime, award }: Details["progress"]): string {
   const points = (achievements: Achievement[]) => achievements.reduce((sum, { points }) => sum + points, 0);
   const all = sets.flatMap((set) => set.achievements);
+  const hardcore = all.filter((item) => item.unlocked && item.hardcore).length;
   return [
+    ...(hardcore ? [`${number(hardcore)} unlocked in hardcore`] : []),
     `${number(points(all.filter((item) => item.unlocked)))} of ${number(points(all))} points`,
     ...(playtime ? [`${duration(playtime)} played`] : []),
     ...(award ? [AWARDS[award]] : []),

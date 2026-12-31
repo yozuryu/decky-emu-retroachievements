@@ -40,9 +40,18 @@ export const Avatar = ({ username }: { username: string }) => (
 
 export const Badge = ({ achievement }: { achievement: Achievement }) => (
   <img
-    className={achievement.unlocked && achievement.hardcore ? "emu-ra-hardcore" : undefined}
+    className={isHardcore(achievement) ? "emu-ra-hardcore" : undefined}
     alt=""
     loading="lazy"
     src={achievement.unlocked ? achievement.badge : achievement.lockedBadge}
   />
 );
+
+export const Title = ({ achievement, className }: { achievement: Achievement; className: string }) => (
+  <div className="emu-ra-title">
+    <div className={className}>{achievement.title}</div>
+    {isHardcore(achievement) && <div className="emu-ra-label-hardcore">HARDCORE</div>}
+  </div>
+);
+
+const isHardcore = ({ unlocked, hardcore }: Achievement) => Boolean(unlocked) && hardcore;

@@ -31,6 +31,8 @@ export interface Achievement {
   lockedBadge: string;
   /** Percentage of the game's players who have it. */
   rate: number;
+  /** The same for those who unlocked it in hardcore mode. */
+  hardcoreRate: number;
   unlocked: number | null;
   hardcore: boolean;
 }
@@ -40,6 +42,13 @@ export interface AchievementSet {
   /** Null for the game's main set. */
   name: string | null;
   achievements: Achievement[];
+}
+
+/** A player the user follows. */
+export interface Friend {
+  username: string;
+  /** Holds only the achievements this player has. */
+  sets: AchievementSet[];
 }
 
 export interface RankedUser {
@@ -71,7 +80,7 @@ export interface Details {
     forumTopic: number | null;
     sets: AchievementSet[];
   };
-  friends: { total: number; friends: { username: string; achievements: Achievement[] }[] };
+  friends: { total: number; friends: Friend[] };
   community: {
     comments: { username: string; text: string; time: number }[];
     totalComments: number;

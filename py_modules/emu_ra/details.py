@@ -24,7 +24,7 @@ MEDIA_URL = "https://media.retroachievements.org"
 PLACEHOLDER_IMAGES = ("/Images/000001.png", "/Images/000002.png")  # RA's pictures for "no image yet"
 MINUTE = 60
 HOUR = 60 * MINUTE
-MOST_FRIENDS = 5  # each one costs a request
+MOST_FRIENDS = 5  # each one costs a request for every set
 MOST_COMMENTS = 24
 
 
@@ -88,10 +88,6 @@ class Details:
 
     def _progress(self, account: Account, system_id: int, game_id: int) -> Any:
         game = self._api.progress(game_id, account.username, account.key)
-        subsets = [
-            _achievement_set(self._api.progress(id, account.username, account.key), name)
-            for id, name in self._lists.subsets(system_id, game_id, account.key)
-        ]
         return {
             "username": account.username,
             "boxArt": _image(game["ImageBoxArt"]),
@@ -105,8 +101,14 @@ class Details:
             "playtime": game["UserTotalPlaytime"],
             "award": game["HighestAwardKind"],
             "forumTopic": game["ForumTopicID"],
-            "sets": [_achievement_set(game, None), *subsets],
+            "sets": [_achievement_set(game, None), *self._subsets(account, system_id, game_id, account.username)],
         }
+
+    def _subsets(self, account: Account, system_id: int, game_id: int, player: str) -> list[dict[str, Any]]:
+        return [
+            _achievement_set(self._api.progress(id, player, account.key), name)
+            for id, name in self._lists.subsets(system_id, game_id, account.key)
+        ]
 
     def _friends(self, account: Account, system_id: int, game_id: int) -> Any:
         progress = self.load("progress", system_id, game_id)
@@ -123,9 +125,11 @@ class Details:
         players = list(dict.fromkeys(unlock["User"] for unlock in unlocks if unlock["User"] in followed))
         friends = []
         for player in players[:MOST_FRIENDS]:
-            game = self._api.progress(game_id, player, account.key)
-            unlocked = [item for item in _achievement_set(game, None)["achievements"] if item["unlocked"]]
-            friends.append({"username": player, "achievements": unlocked})
+            main = _achievement_set(self._api.progress(game_id, player, account.key), None)
+            sets = [main, *self._subsets(account, system_id, game_id, player)]
+            for one in sets:
+                one["achievements"] = [item for item in one["achievements"] if item["unlocked"]]
+            friends.append({"username": player, "sets": sets})
         return {"total": len(players), "friends": friends}
 
     def _followed_players(self, account: Account) -> set[str]:
@@ -190,6 +194,7 @@ def _achievement_set(game: Any, name: str | None) -> dict[str, Any]:
                 "badge": f"{MEDIA_URL}/Badge/{item['BadgeName']}.png",
                 "lockedBadge": f"{MEDIA_URL}/Badge/{item['BadgeName']}_lock.png",
                 "rate": min(100, 100 * item["NumAwarded"] / players),
+                "hardcoreRate": min(100, 100 * item["NumAwardedHardcore"] / players),
                 "unlocked": _seconds(item.get("DateEarned") or item.get("DateEarnedHardcore")),
                 "hardcore": bool(item.get("DateEarnedHardcore")),
             }

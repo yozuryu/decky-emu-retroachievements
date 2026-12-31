@@ -4,7 +4,7 @@ import type { Achievement, Details } from "../backend";
 import { count, day, number } from "../format";
 import { type PanelStatus, useDetails, useGameStatus } from "../gameData";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Avatar, Badge, Button, Readable, Section, Tab } from "./parts";
+import { Avatar, Badge, Button, Readable, Section, Tab, Title } from "./parts";
 
 const ENTRIES_AT_FIRST = 6;
 const UNLOCKS_PER_ENTRY = 9;
@@ -48,12 +48,12 @@ const Friends = ({
       {count(total, "player")} you follow {total === 1 ? "has" : "have"} played this game
     </div>
     <Readable className="emu-ra-card emu-ra-body emu-ra-people">
-      {friends.map(({ username, achievements: unlocked }) => (
+      {friends.map(({ username, sets: [main] }) => (
         <div key={username} className="emu-ra-person">
           <Avatar username={username} />
           <div>
             <div className="emu-ra-name">{username}</div>
-            {unlocked.length}/{achievements}
+            {main.achievements.length}/{achievements}
           </div>
         </div>
       ))}
@@ -93,7 +93,7 @@ function Feed({ entries }: { entries: Entry[] }) {
                   <div key={achievement.id} className="emu-ra-unlock">
                     <Badge achievement={achievement} />
                     <div>
-                      <div className="emu-ra-unlock-title">{achievement.title}</div>
+                      <Title achievement={achievement} className="emu-ra-unlock-title" />
                       <div className="emu-ra-unlock-description">{achievement.description}</div>
                     </div>
                   </div>
@@ -113,12 +113,11 @@ function Feed({ entries }: { entries: Entry[] }) {
 
 /** Newest first, with one entry for everything a player unlocked on the same day. */
 function feed(progress: Details["progress"], friends: Details["friends"] | undefined): Entry[] {
-  const players = [
-    { username: progress.username, achievements: progress.sets.flatMap((set) => set.achievements) },
-    ...(friends?.friends ?? []),
-  ];
+  const players = [progress, ...(friends?.friends ?? [])];
   const unlocks = players
-    .flatMap(({ username, achievements }) => achievements.map((achievement) => ({ username, achievement })))
+    .flatMap(({ username, sets }) =>
+      sets.flatMap((set) => set.achievements.map((achievement) => ({ username, achievement }))),
+    )
     .filter(({ achievement }) => achievement.unlocked)
     .sort((a, b) => Number(b.achievement.unlocked) - Number(a.achievement.unlocked));
 

@@ -14,6 +14,7 @@ vi.mock("@decky/ui", async () => ({
     WindowStore: {
       GamepadUIMainWindowInstance: {
         m_history: {
+          location: { pathname: "/" },
           listen(listener: unknown) {
             steam.listeners.add(listener);
             return () => steam.listeners.delete(listener);

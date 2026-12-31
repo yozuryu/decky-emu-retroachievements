@@ -1,7 +1,8 @@
 // Everything this plugin knows about Steam's private game page lives in this file.
 // docs/NOTES.md records how each fact was found.
-import { afterPatch, findVar, Router } from "@decky/ui";
+import { afterPatch, findVar } from "@decky/ui";
 import { Component, cloneElement, type ReactElement, type ReactNode } from "react";
+import { mainWindowHistory } from "./history";
 
 export interface ShortcutGame {
   appId: number;
@@ -27,14 +28,6 @@ interface AppOverview {
 
 // Steam wraps the content of each game page tab in one of these.
 type TabSection = Component<{ name: string; children: ReactElement<{ overview: AppOverview }> }>;
-
-interface SteamWindows {
-  WindowStore?: {
-    GamepadUIMainWindowInstance?: {
-      m_history?: { listen?(onChange: (location: { pathname: string }) => void): () => void };
-    };
-  };
-}
 
 const GAME_PAGE = /^\/library\/app\/(\d+)(?:\/tab\/\w+)?$/;
 const PAGE_LOAD_MS = 10_000;
@@ -158,8 +151,8 @@ const isShortcut = (overview: AppOverview | null | undefined) => overview?.BIsSh
 
 /** Calls back once a non-Steam game page has been open long enough to have loaded. */
 function watchShortcutPages(onLoaded: (appId: number) => void): () => void {
-  const history = (Router as unknown as SteamWindows).WindowStore?.GamepadUIMainWindowInstance?.m_history;
-  if (typeof history?.listen !== "function") return () => {};
+  const history = mainWindowHistory();
+  if (!history) return () => {};
 
   let timer: number | undefined;
   const stopListening = history.listen((location) => {

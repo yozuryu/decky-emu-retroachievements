@@ -39,18 +39,28 @@ All of this is in `src/steam/gamePage.tsx`.
 
 Steam's full achievements page (`/library/app/<id>/achievements/my/individual`) supports several sets in one game, which it uses for DLC. RA's subsets fit it exactly, so the plugin fills that page instead of imitating it. This is in `src/steam/achievementsPage.ts`.
 
-The page reads from a TanStack Query cache, found with `findVar` as the object with `getQueryCache` and `setQueryData`. The plugin writes three entries just before it opens the page:
+The page reads from a TanStack Query cache, found with `findVar` as the object with `getQueryCache` and `setQueryData`. The plugin writes these entries just before it opens the page:
 
 | Key                                                | Content                                                                |
 | -------------------------------------------------- | ---------------------------------------------------------------------- |
 | `["achievements", appId, "schema_v2"]`             | The sets (`groups`) and their achievements. Group 0 is the "Base Game" |
 | `["achievements", appId, "globalpercentages"]`     | Percentage of players by achievement                                   |
 | `["achievements", appId, "user_achievements", id]` | What the Steam user with this id unlocked, and when                    |
+| `["FriendsGameplayInfo", ownId, appId, true]`      | Friends who play this app, for "Compare to friends..."                 |
+| `["PlayerLinkDetails", id]`                        | Name and avatar of one player                                          |
 
 - The shapes come from reading the functions that fill these entries in Steam's own script.
 - The entries are dated a year ahead. Otherwise Steam would find them old and replace them with Valve's empty answer.
 - Steam puts its own address before each icon in `BuildCachedAchievementIconURL`. The plugin patches it to leave full addresses alone.
-- The entries go away by themselves some minutes after the page closes, and are written again each time it opens.
+- Steam forgets an entry five minutes after it was last shown. That includes a friend who is offered but not compared yet, so the game's `achievements` entries are kept until the plugin unloads. All are written again each time the page opens.
+- "Show Global Stats" needs nothing more than the percentages.
+- Followed RA players have no Steam account, so each gets an account number from the end of the range (from `0xffff0000`). Steam only uses it as a key: everything it asks about that number is already in the cache. The user's real friends are not touched, as the list of friends who play is kept by app.
+- Steam builds an avatar's address from a hash. The plugin gives it the hash of Steam's default avatar followed by `#` and the player's number, and a style shows RA's picture for that address. What follows the `#` is not sent to Valve.
+- All players' pages use the same icons. The icon's address therefore lists, after a `#`, who unlocked it in hardcore mode, and the style marks those of the player whose page is open.
+- The word "Hardcore" is placed by the structure of a list row, which starts at `data-tableindex`. If Steam changes it, the golden frame remains.
+- The style comes from a global component that follows the address. Do not use Decky's `addPatch` for this page: its route is drawn by a function, which Decky 4.0.1-pre1 cannot patch, and the page then fails for every game.
+- Friends have no playtime here. With one, Steam also claims how long they played in the last two weeks, which RA does not tell.
+- Compared with the page of a Steam game and a real friend, side by side: the same layout except for the hardcore marks and the missing playtime.
 
 ## Look of the tabs
 
@@ -62,7 +72,7 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - RA has no call for "followed players who play this game". The plugin takes the game's most common achievement, asks for its latest 500 unlocks, and keeps the players the user follows. In games with many players, followed ones who played long ago are missed.
 - `API_GetUserGameLeaderboards` answers 422 when the game or the player has no entries.
 - RA limits this API but publishes no number and sends none in its answers. Its v2 API documents 60 requests a minute. The plugin sends at most 30 a minute, and stops for a minute, or for as long as RA says, after a 429 or a server error.
-- Opening all four tabs of a game for the first time takes 8 requests for a game without subsets, leaderboards or followed players. Each subset and each of up to five followed players adds one, and leaderboards add one. The list of followed players is shared by all games. A tab asks for nothing until it has been open for 0.4 seconds.
+- Opening all four tabs of a game for the first time takes 8 requests for a game without subsets, leaderboards or followed players. Each subset adds one, each of up to five followed players adds one for every set, and leaderboards add one. The list of followed players is shared by all games. A tab asks for nothing until it has been open for 0.4 seconds.
 - Details are kept on disk: progress for a minute, community for an hour, followed players for six hours, usual times for a day. Signing out deletes them.
 - The hash rules are written in Python in `py_modules/emu_ra/hashing.py`, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped. They were compared with `rcheevos` on 8,516 generated files for all 34 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
 - Folder names come from the ROM folders of EmuDeck and ES-DE.
@@ -78,14 +88,15 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 
 ## What a Steam update is likely to break
 
-| Change                                                                  | Result                                                         |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `RegisterSection` is renamed, or the class becomes a function component | Warning at load, no panel                                      |
-| Section names change, or the page stops using the class                 | Warning 10 seconds after a non-Steam game page opens, no panel |
-| `overview` moves or loses `BIsShortcut`                                 | Warning on the first game page, no panel                       |
-| The achievements cache cannot be found                                  | Warning at load, no "View All Achievements" button             |
-| The cache's keys or shapes change                                       | Steam's achievements page is empty or fails. The tabs are fine |
-| The history object moves                                                | The second warning above is lost. The panel is not affected    |
+| Change                                                                  | Result                                                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `RegisterSection` is renamed, or the class becomes a function component | Warning at load, no panel                                                |
+| Section names change, or the page stops using the class                 | Warning 10 seconds after a non-Steam game page opens, no panel           |
+| `overview` moves or loses `BIsShortcut`                                 | Warning on the first game page, no panel                                 |
+| The achievements cache cannot be found                                  | Warning at load, no "View All Achievements" button                       |
+| The cache's keys or shapes change                                       | Steam's achievements page is empty or fails. The tabs are fine           |
+| Only the keys for friends change                                        | No players to compare with. The rest of the page is fine                 |
+| The history object moves                                                | The second warning above and the hardcore marks on Steam's page are lost |
 
 ## Known limits
 
