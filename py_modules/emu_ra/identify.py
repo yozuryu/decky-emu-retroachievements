@@ -18,7 +18,7 @@ class Identifier:
         self._account = account
         self._lists = lists
         self._hashes: dict[tuple[str, int, int], list[tuple[System, str]]] = {}
-        self._lock = Lock()  # so two pages opened quickly do not download the same list twice
+        self._lock = Lock()  # so two tabs opened quickly do not hash the same file twice
 
     def identify(self, command: str) -> dict[str, Any]:
         """Always gives exactly one of the states listed in docs/SPEC.md."""
@@ -45,6 +45,7 @@ class Identifier:
                             "id": game.id,
                             "title": game.title,
                             "system": system.name,
+                            "systemId": system.id,
                             "achievements": game.achievements,
                             "points": game.points,
                         },

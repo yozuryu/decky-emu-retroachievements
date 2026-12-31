@@ -18,3 +18,11 @@ export function getLaunchCommand(appId: number): Promise<string> {
     });
   });
 }
+
+/** Calls back each time the game stops running. Returns a function that stops this. */
+export function onGameClosed(appId: number, onClosed: () => void): () => void {
+  const registration = SteamClient.GameSessions.RegisterForAppLifetimeNotifications((change) => {
+    if (change.unAppID === appId && !change.bRunning) onClosed();
+  });
+  return () => registration.unregister();
+}

@@ -5,19 +5,90 @@ export type GameStatus =
   | { state: "matched" | "no-set"; file: string; game: RaGame }
   | { state: "unknown-hash"; file: string; hash: string; system: string }
   | { state: "unreadable"; file: string; reason: "missing" | "unsupported" | "damaged" }
-  | { state: "unavailable"; file: string; reason: "key-rejected" | "no-answer" }
+  | { state: "unavailable"; file: string; reason: ServiceProblem }
   | { state: "signed-out"; file: string }
   | { state: "not-a-rom" };
+
+export type ServiceProblem = "key-rejected" | "no-answer";
 
 export interface RaGame {
   id: number;
   title: string;
   system: string;
+  systemId: number;
   achievements: number;
   points: number;
 }
 
-export type SignInResult = { username: string } | { error: "key-rejected" | "unknown-user" | "no-answer" };
+/** Times are in seconds, dates in seconds since 1970. */
+export interface Achievement {
+  id: number;
+  title: string;
+  description: string;
+  points: number;
+  type: "progression" | "win_condition" | "missable" | null;
+  badge: string;
+  lockedBadge: string;
+  /** Percentage of the game's players who have it. */
+  rate: number;
+  unlocked: number | null;
+  hardcore: boolean;
+}
+
+export interface AchievementSet {
+  id: number;
+  /** Null for the game's main set. */
+  name: string | null;
+  achievements: Achievement[];
+}
+
+export interface RankedUser {
+  username: string;
+  points: number;
+  time: number | null;
+}
+
+export interface LeaderboardEntry {
+  username: string;
+  score: string;
+  rank: number;
+}
+
+/** What the Python side can tell about a game, by part. */
+export interface Details {
+  progress: {
+    username: string;
+    boxArt: string | null;
+    screenshots: (string | null)[];
+    developer: string | null;
+    publisher: string | null;
+    genre: string | null;
+    released: number | null;
+    releasedPrecision: "day" | "month" | "year" | null;
+    players: number;
+    playtime: number | null;
+    award: "beaten-softcore" | "beaten-hardcore" | "completed" | "mastered" | null;
+    forumTopic: number | null;
+    sets: AchievementSet[];
+  };
+  friends: { total: number; friends: { username: string; achievements: Achievement[] }[] };
+  community: {
+    comments: { username: string; text: string; time: number }[];
+    totalComments: number;
+    latestMasters: RankedUser[];
+    highScores: RankedUser[];
+    leaderboards: {
+      id: number;
+      title: string;
+      description: string;
+      best: LeaderboardEntry | null;
+      own: LeaderboardEntry | null;
+    }[];
+  };
+  times: { beat: number | null; master: number | null };
+}
+
+export type SignInResult = { username: string } | { error: ServiceProblem | "unknown-user" };
 
 /**
  * Decky prints the arguments of every backend call to the console, and Steam saves the console to a log file.
@@ -28,9 +99,19 @@ interface Unprinted {
 }
 
 const callSignIn = callable<[username: string, key: Unprinted], SignInResult>("sign_in");
+const callSavedDetails = callable<[part: string, gameId: number], unknown>("saved_details");
+const callLoadDetails = callable<[part: string, systemId: number, gameId: number], unknown>("load_details");
 
 export const signIn = (username: string, key: string) => callSignIn(username, { toJSON: () => key });
 export const signOut = callable<[], void>("sign_out");
 export const getUsername = callable<[], string | null>("get_username");
 export const identify = callable<[command: string], GameStatus>("identify");
 export const logWarning = callable<[message: string], void>("log_warning");
+
+/** The last known details, however old. */
+export const savedDetails = <Part extends keyof Details>(part: Part, game: RaGame) =>
+  callSavedDetails(part, game.id) as Promise<Details[Part] | null>;
+
+/** Recent details, which may have to come from RetroAchievements. */
+export const loadDetails = <Part extends keyof Details>(part: Part, game: RaGame) =>
+  callLoadDetails(part, game.systemId, game.id) as Promise<{ data: Details[Part] } | { error: ServiceProblem }>;

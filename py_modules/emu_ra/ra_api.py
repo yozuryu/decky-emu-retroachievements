@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 BASE_URL = "https://retroachievements.org/API/"
 TIMEOUT_SECONDS = 30
+MOST_RESULTS = 500  # RA gives no more than this in one answer
 
 
 class RaError(Exception):
@@ -25,6 +26,10 @@ class KeyRejected(RaError):
 
 class UnknownUser(RaError):
     pass
+
+
+class NothingFound(RaError):
+    """RA's answer when, for example, a game has no leaderboards."""
 
 
 class RaApi:
@@ -47,6 +52,37 @@ class RaApi:
             raise RaError("unexpected answer")
         return games
 
+    def progress(self, game_id: int, username: str, key: str) -> Any:
+        """A game, its achievements, and which of them a user has."""
+        return self._get("API_GetGameInfoAndUserProgress.php", key, g=game_id, u=username, a=1)
+
+    def median_times(self, game_id: int, key: str) -> Any:
+        return self._get("API_GetGameProgression.php", key, i=game_id)
+
+    def comments(self, game_id: int, count: int, key: str) -> Any:
+        """Newest first."""
+        return self._get("API_GetComments.php", key, t=1, i=game_id, c=count, sort="-submitted")
+
+    def latest_masters(self, game_id: int, key: str) -> Any:
+        return self._get("API_GetGameRankAndScore.php", key, g=game_id, t=1)
+
+    def high_scores(self, game_id: int, key: str) -> Any:
+        return self._get("API_GetGameRankAndScore.php", key, g=game_id, t=0)
+
+    def leaderboards(self, game_id: int, key: str) -> Any:
+        return self._get("API_GetGameLeaderboards.php", key, i=game_id, c=MOST_RESULTS)
+
+    def user_leaderboards(self, game_id: int, username: str, key: str) -> Any:
+        return self._get("API_GetUserGameLeaderboards.php", key, i=game_id, u=username, c=MOST_RESULTS)
+
+    def followed_users(self, key: str) -> Any:
+        """The users that the owner of the key follows."""
+        return self._get("API_GetUsersIFollow.php", key, c=MOST_RESULTS)
+
+    def unlocks(self, achievement_id: int, key: str) -> Any:
+        """The latest unlocks of one achievement."""
+        return self._get("API_GetAchievementUnlocks.php", key, a=achievement_id, c=MOST_RESULTS)
+
     def _get(self, endpoint: str, key: str, **parameters: str | int) -> Any:
         address = f"{BASE_URL}{endpoint}?{urlencode({**parameters, 'y': key})}"
         request = Request(address, headers={"User-Agent": self._user_agent})
@@ -58,6 +94,8 @@ class RaApi:
                 raise KeyRejected from None
             if error.code == 404:
                 raise UnknownUser from None
+            if error.code == 422:
+                raise NothingFound from None
             raise RaError(f"HTTP {error.code}") from None
         except (OSError, HTTPException, ValueError) as error:
             raise RaError(type(error).__name__) from None

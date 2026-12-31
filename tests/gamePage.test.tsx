@@ -1,7 +1,7 @@
 import { act, Component, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { addActivityPanel, type ShortcutGame } from "../src/steam/gamePage";
+import { addPanels, type PanelPlacement, type ShortcutGame } from "../src/steam/gamePage";
 
 type Listener = (location: { pathname: string }) => void;
 
@@ -29,9 +29,26 @@ const steamGame = { appid: 2, display_name: "Store game", BIsShortcut: () => fal
 
 const SteamContent = (_props: { overview: unknown }) => <p>Steam content</p>;
 const Panel = ({ appId, name }: ShortcutGame) => <aside>{`${name} ${appId}`}</aside>;
-const BrokenPanel = () => {
+const BrokenPanel = (): ReactNode => {
   throw new Error("broken panel");
 };
+
+const after: PanelPlacement = { place: "after", show: (game) => <Panel {...game} /> };
+const panels = {
+  activity: after,
+  achievements: { ...after, place: "before" },
+  friends: after,
+  info: {
+    place: "instead",
+    show: (game, steamContent) => (
+      <section>
+        <Panel {...game} />
+        {steamContent}
+      </section>
+    ),
+  },
+} satisfies Record<string, PanelPlacement>;
+const broken: PanelPlacement = { place: "after", show: () => <BrokenPanel /> };
 
 /** Stands in for Steam's wrapper around the content of a tab. A new class each time, because the plugin patches it. */
 function createTabSection() {
@@ -82,19 +99,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("adds the panel after Steam's content in the Activity tab of a shortcut", () => {
-  remove = addActivityPanel(Panel, report);
-  show("activity", shortcut);
-  expect(page.innerHTML).toBe("<div><p>Steam content</p><aside>Homebrew 1</aside></div>");
+test.each([
+  ["activity", "<p>Steam content</p><aside>Homebrew 1</aside>"],
+  ["achievements", "<aside>Homebrew 1</aside><p>Steam content</p>"],
+  ["friends", "<p>Steam content</p><aside>Homebrew 1</aside>"],
+  ["info", "<section><aside>Homebrew 1</aside><p>Steam content</p></section>"],
+])("puts the panel in its place in the %s tab of a shortcut", (name, content) => {
+  remove = addPanels(panels, report);
+  show(name, shortcut);
+  expect(page.innerHTML).toBe(`<div>${content}</div>`);
   expect(report).not.toHaveBeenCalled();
 });
 
 test.each([
   ["a Steam game", "activity", steamGame],
-  ["another tab", "info", shortcut],
+  ["another tab of a Steam game", "info", steamGame],
   ["a section it does not know", "something-new", {}],
 ])("leaves %s unchanged", (_case, name, overview) => {
-  remove = addActivityPanel(Panel, report);
+  remove = addPanels(panels, report);
   show(name, overview);
   expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
   expect(report).not.toHaveBeenCalled();
@@ -102,7 +124,7 @@ test.each([
 
 test("removes the panel from the open page and restores Steam's render", () => {
   const original = TabSection.prototype.render;
-  const removePanel = addActivityPanel(Panel, report);
+  const removePanel = addPanels(panels, report);
   show("activity", shortcut);
   act(removePanel);
   expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
@@ -112,12 +134,12 @@ test("removes the panel from the open page and restores Steam's render", () => {
 
 test("does nothing but report when Steam's component is missing", () => {
   steam.variables = [];
-  remove = addActivityPanel(Panel, report);
+  remove = addPanels(panels, report);
   expect(report).toHaveBeenCalledOnce();
 });
 
 test("shows Steam's page and reports once when the game data has changed shape", () => {
-  remove = addActivityPanel(Panel, report);
+  remove = addPanels(panels, report);
   show("activity", { appid: "1" });
   show("activity", { appid: "1" });
   expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
@@ -126,18 +148,23 @@ test("shows Steam's page and reports once when the game data has changed shape",
 
 test("a crashing panel is removed, and is reported even after an earlier problem", () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  remove = addActivityPanel(BrokenPanel, report);
+  remove = addPanels({ ...panels, activity: broken, info: { ...broken, place: "instead" } }, report);
   show("activity", { appid: "1" });
   show("activity", shortcut);
   show("activity", shortcut);
   expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
   expect(report).toHaveBeenCalledTimes(2);
   expect(report).toHaveBeenLastCalledWith(expect.stringContaining("crashed"), expect.any(Error));
+
+  show("info", shortcut); // the panel replaced Steam's content here, so that has to come back
+  expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
+  show("friends", shortcut);
+  expect(page.innerHTML).toContain("Homebrew");
 });
 
 test("reports a shortcut page on which no known tab appears", () => {
   vi.useFakeTimers();
-  remove = addActivityPanel(Panel, report);
+  remove = addPanels(panels, report);
   openPage("/library/app/2");
   vi.advanceTimersByTime(60_000);
   expect(report).not.toHaveBeenCalled();

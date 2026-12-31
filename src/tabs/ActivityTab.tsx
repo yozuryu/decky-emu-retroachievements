@@ -1,0 +1,170 @@
+import { Focusable } from "@decky/ui";
+import { useState } from "react";
+import type { Achievement, Details } from "../backend";
+import { count, day, number } from "../format";
+import { type PanelStatus, useDetails, useGameStatus } from "../gameData";
+import type { ShortcutGame } from "../steam/gamePage";
+import { Avatar, Badge, Button, Readable, Section, Tab } from "./parts";
+
+const ENTRIES_AT_FIRST = 6;
+const UNLOCKS_PER_ENTRY = 9;
+
+/** Recent unlocks by the player and the players they follow. Also says so when the game has no data to show. */
+export function ActivityTab({ appId, name }: ShortcutGame) {
+  const status = useGameStatus(appId);
+  const game = "game" in status ? status.game : undefined;
+  const { data: progress, outdated } = useDetails("progress", appId, game);
+  const { data: friends } = useDetails("friends", appId, game);
+
+  if (!progress?.sets[0].achievements.length) {
+    const { title = name, text } = describe(status, outdated);
+    return (
+      <Tab>
+        <Section heading={title}>
+          <Readable className="emu-ra-card emu-ra-body emu-ra-text">{text}</Readable>
+        </Section>
+      </Tab>
+    );
+  }
+
+  return (
+    <Tab>
+      {friends && friends.total > 0 && <Friends friends={friends} total={progress.sets[0].achievements.length} />}
+      <Feed entries={feed(progress, friends)} />
+      {outdated && <div className="emu-ra-note">RetroAchievements did not answer, so this may not be up to date.</div>}
+    </Tab>
+  );
+}
+
+const Friends = ({
+  friends: { total, friends },
+  total: achievements,
+}: {
+  friends: Details["friends"];
+  total: number;
+}) => (
+  <div>
+    <div className="emu-ra-column-label">
+      {count(total, "player")} you follow {total === 1 ? "has" : "have"} played this game
+    </div>
+    <Readable className="emu-ra-card emu-ra-body emu-ra-people">
+      {friends.map(({ username, achievements: unlocked }) => (
+        <div key={username} className="emu-ra-person">
+          <Avatar username={username} />
+          <div>
+            <div className="emu-ra-name">{username}</div>
+            {unlocked.length}/{achievements}
+          </div>
+        </div>
+      ))}
+    </Readable>
+  </div>
+);
+
+interface Entry {
+  day: string;
+  username: string;
+  unlocks: Achievement[];
+}
+
+function Feed({ entries }: { entries: Entry[] }) {
+  const [all, showAll] = useState(false);
+  const shown = all ? entries : entries.slice(0, ENTRIES_AT_FIRST);
+  return (
+    <Section heading="Activity">
+      {!entries.length && (
+        <Readable className="emu-ra-card emu-ra-body emu-ra-text">
+          Achievements you unlock in this game will appear here.
+        </Readable>
+      )}
+      <Focusable>
+        {shown.map((entry, index) => (
+          <div key={`${entry.day}/${entry.username}`}>
+            {entry.day !== shown[index - 1]?.day && <div className="emu-ra-day">{entry.day}</div>}
+            <Readable className="emu-ra-entry">
+              <div className="emu-ra-entry-head">
+                <Avatar username={entry.username} />
+                <div>
+                  <span className="emu-ra-name">{entry.username}</span> achieved
+                </div>
+              </div>
+              <div className="emu-ra-entry-body">
+                {entry.unlocks.slice(0, UNLOCKS_PER_ENTRY).map((achievement) => (
+                  <div key={achievement.id} className="emu-ra-unlock">
+                    <Badge achievement={achievement} />
+                    <div>
+                      <div className="emu-ra-unlock-title">{achievement.title}</div>
+                      <div className="emu-ra-unlock-description">{achievement.description}</div>
+                    </div>
+                  </div>
+                ))}
+                {entry.unlocks.length > UNLOCKS_PER_ENTRY && (
+                  <div className="emu-ra-text">and {number(entry.unlocks.length - UNLOCKS_PER_ENTRY)} more</div>
+                )}
+              </div>
+            </Readable>
+          </div>
+        ))}
+      </Focusable>
+      {shown.length < entries.length && <Button onClick={() => showAll(true)}>Load More Activity</Button>}
+    </Section>
+  );
+}
+
+/** Newest first, with one entry for everything a player unlocked on the same day. */
+function feed(progress: Details["progress"], friends: Details["friends"] | undefined): Entry[] {
+  const players = [
+    { username: progress.username, achievements: progress.sets.flatMap((set) => set.achievements) },
+    ...(friends?.friends ?? []),
+  ];
+  const unlocks = players
+    .flatMap(({ username, achievements }) => achievements.map((achievement) => ({ username, achievement })))
+    .filter(({ achievement }) => achievement.unlocked)
+    .sort((a, b) => Number(b.achievement.unlocked) - Number(a.achievement.unlocked));
+
+  const entries = new Map<string, Entry>();
+  for (const { username, achievement } of unlocks) {
+    const on = day(Number(achievement.unlocked));
+    const key = `${on}/${username}`;
+    const entry = entries.get(key) ?? { day: on, username, unlocks: [] };
+    entry.unlocks.push(achievement);
+    entries.set(key, entry);
+  }
+  return [...entries.values()];
+}
+
+function describe(status: PanelStatus, failed: boolean): { title?: string; text: string } {
+  switch (status.state) {
+    case "checking":
+      return { text: "Checking this game..." };
+    case "matched":
+      return { title: status.game.title, text: failed ? UNAVAILABLE["no-answer"] : "Loading achievements..." };
+    case "no-set":
+      return { title: status.game.title, text: `${status.game.system} · This game has no achievements yet.` };
+    case "unknown-hash":
+      return {
+        text: `RetroAchievements does not know this version of the game. File: ${status.file} (${status.system}, hash ${status.hash})`,
+      };
+    case "unreadable":
+      return { text: `${UNREADABLE[status.reason]} File: ${status.file}` };
+    case "unavailable":
+      return { text: UNAVAILABLE[status.reason] };
+    case "signed-out":
+      return { text: "Sign in to RetroAchievements in this plugin's Decky menu to see achievements." };
+    case "not-a-rom":
+      return { text: "This does not look like an emulated game." };
+    case "failed":
+      return { text: "Something went wrong. The details are in the plugin's log." };
+  }
+}
+
+const UNREADABLE = {
+  missing: "The game's file is missing.",
+  unsupported: "This plugin cannot identify this kind of file yet.",
+  damaged: "The game's file could not be read. It may be damaged.",
+};
+
+const UNAVAILABLE = {
+  "key-rejected": "RetroAchievements no longer accepts your key. Sign in again in this plugin's Decky menu.",
+  "no-answer": "RetroAchievements did not answer. Open this page again to retry.",
+};

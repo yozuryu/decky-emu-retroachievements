@@ -17,6 +17,7 @@ class FakeRa(unittest.TestCase):
     def setUp(self) -> None:
         self.status = 200
         self.games: Any = []
+        self.answers: dict[str, Any] = {}  # by endpoint, or by endpoint and user or game
         self.requests: list[str] = []
         self.user_agent = ""
         test = self
@@ -25,16 +26,21 @@ class FakeRa(unittest.TestCase):
             def do_GET(self) -> None:
                 address = urlsplit(self.path)
                 query = {name: values[0] for name, values in parse_qs(address.query).items()}
-                test.requests.append(address.path.rsplit("/", 1)[1])
+                endpoint = address.path.rsplit("/", 1)[1]
+                test.requests.append(endpoint)
                 test.user_agent = self.headers["User-Agent"]
                 status, answer = test.status, test.games
                 if test.user_agent.startswith("Python"):
                     status = 403
                 elif query.get("y") != KEY:
                     status = 401
-                elif "u" in query:
+                elif endpoint == "API_GetUserProfile.php":
                     known = query["u"].lower() == "player"
                     status, answer = (status if known else 404), ({"User": "Player"} if known else [])
+                elif status == 200 and endpoint != "API_GetGameList.php":
+                    keys = [(endpoint, query.get("u")), (endpoint, query.get("g")), endpoint]
+                    answer = next((test.answers[key] for key in keys if key in test.answers), None)
+                    status = 200 if answer is not None else 422
                 self.send_response(status)
                 self.end_headers()
                 self.wfile.write(json.dumps(answer).encode() if answer != "not json" else b"<html>")

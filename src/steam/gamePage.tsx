@@ -1,12 +1,21 @@
 // Everything this plugin knows about Steam's private game page lives in this file.
 // docs/NOTES.md records how each fact was found.
 import { afterPatch, findVar, Router } from "@decky/ui";
-import { Component, cloneElement, type FC, type ReactElement, type ReactNode } from "react";
+import { Component, cloneElement, type ReactElement, type ReactNode } from "react";
 
 export interface ShortcutGame {
   appId: number;
   name: string;
 }
+
+export interface PanelPlacement {
+  /** Where the panel goes. "instead" gives it Steam's own content, to show when it has nothing better. */
+  place: "before" | "after" | "instead";
+  show(game: ShortcutGame, steamContent: ReactNode): ReactElement;
+}
+
+/** Steam's names for the tabs Activity, Your Stuff, Community and Game Info. */
+export type SectionName = "activity" | "achievements" | "friends" | "info";
 
 export type ReportProblem = (message: string, error?: unknown) => void;
 
@@ -27,8 +36,6 @@ interface SteamWindows {
   };
 }
 
-const ACTIVITY = "activity";
-const KNOWN_SECTIONS = [ACTIVITY, "achievements", "friends", "info"];
 const GAME_PAGE = /^\/library\/app\/(\d+)(?:\/tab\/\w+)?$/;
 const PAGE_LOAD_MS = 10_000;
 
@@ -37,10 +44,45 @@ const isTabSection = (value: unknown): boolean =>
   Boolean(value.prototype?.isReactComponent) &&
   /\.RegisterSection\(this\.props\.name,/.test(String(value.prototype.render));
 
-/** Adds a panel to the Activity tab of non-Steam games. Returns a function that removes it. */
-export function addActivityPanel(Panel: FC<ShortcutGame>, report: ReportProblem): () => void {
+interface SlotProps {
+  section: TabSection;
+  mountedSections: Set<TabSection>;
+  game: ShortcutGame;
+  show: PanelPlacement["show"];
+  onCrash(section: TabSection["props"], error: unknown): void;
+  children?: ReactNode;
+}
+
+/** Holds a panel, and shows what was there before if the panel crashes. */
+class PanelSlot extends Component<SlotProps, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    this.props.onCrash(this.props.section.props, error);
+  }
+
+  componentDidMount() {
+    this.props.mountedSections.add(this.props.section);
+  }
+
+  componentWillUnmount() {
+    this.props.mountedSections.delete(this.props.section);
+  }
+
+  render() {
+    const { show, game, children } = this.props;
+    return this.state.failed ? children : show(game, children);
+  }
+}
+
+/** Adds a panel to each tab of non-Steam games. Returns a function that removes them. */
+export function addPanels(panels: Record<SectionName, PanelPlacement>, report: ReportProblem): () => void {
   const reported = new Set<string>();
-  let enabled = true;
+  const enabled = new Set(Object.keys(panels));
   const mountedSections = new Set<TabSection>();
   const recognisedApps = new Set<number>();
 
@@ -51,47 +93,38 @@ export function addActivityPanel(Panel: FC<ShortcutGame>, report: ReportProblem)
     report(`${reason} Steam's own page is shown instead.`, error);
   }
 
-  class PanelSlot extends Component<{ section: TabSection; game: ShortcutGame }, { failed: boolean }> {
-    state = { failed: false };
-
-    static getDerivedStateFromError() {
-      return { failed: true };
-    }
-
-    componentDidCatch(error: unknown) {
-      enabled = false;
-      warn("The panel crashed and is off until the plugin reloads.", error);
-    }
-
-    componentDidMount() {
-      mountedSections.add(this.props.section);
-    }
-
-    componentWillUnmount() {
-      mountedSections.delete(this.props.section);
-    }
-
-    render() {
-      return this.state.failed ? null : <Panel {...this.props.game} />;
-    }
+  function onCrash({ name }: TabSection["props"], error: unknown) {
+    enabled.delete(name);
+    warn(`The panel in the "${name}" tab crashed and is off until the plugin reloads.`, error);
   }
 
   function withPanel(section: TabSection, rendered: ReactElement<{ children?: ReactNode }>) {
     const { name, children: steamContent } = section.props;
-    if (!KNOWN_SECTIONS.includes(name)) return rendered;
+    if (!(name in panels)) return rendered;
 
     const { appid, display_name, BIsShortcut } = steamContent.props.overview;
     if (typeof appid !== "number" || typeof BIsShortcut !== "function") throw new Error("Unexpected app overview");
     recognisedApps.add(appid);
 
-    if (name !== ACTIVITY || !enabled || !isShortcut(steamContent.props.overview)) return rendered;
-    // Steam's content stays the first child, so adding or removing the slot never remounts it.
-    return cloneElement(
-      rendered,
-      undefined,
-      rendered.props.children,
-      <PanelSlot key="emu-retroachievements" section={section} game={{ appId: appid, name: display_name }} />,
+    if (!enabled.has(name) || !isShortcut(steamContent.props.overview)) return rendered;
+    const { show, place } = panels[name as SectionName];
+    const slot = (
+      <PanelSlot
+        key={`emu-retroachievements/${name}`}
+        section={section}
+        mountedSections={mountedSections}
+        game={{ appId: appid, name: display_name }}
+        show={show}
+        onCrash={onCrash}
+      >
+        {place === "instead" ? rendered.props.children : null}
+      </PanelSlot>
     );
+    if (place === "instead") return cloneElement(rendered, undefined, slot);
+    // The slot is always there, also while the panel shows nothing, so Steam's content is not mounted again.
+    return place === "before"
+      ? cloneElement(rendered, undefined, slot, rendered.props.children)
+      : cloneElement(rendered, undefined, rendered.props.children, slot);
   }
 
   const TabSectionClass = findVar(isTabSection);
@@ -115,7 +148,7 @@ export function addActivityPanel(Panel: FC<ShortcutGame>, report: ReportProblem)
 
   return () => {
     stopWatching();
-    enabled = false;
+    enabled.clear();
     for (const section of mountedSections) section.forceUpdate();
     patch.unpatch();
   };

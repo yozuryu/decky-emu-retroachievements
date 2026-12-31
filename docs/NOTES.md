@@ -6,7 +6,7 @@ Sources used: the running Steam client through its local debug port (`tools/cdp.
 
 ## How the hook works
 
-Steam wraps the content of every game page tab in a small class component. Its `render` returns one `<div>` around the tab's content. The plugin patches `render` on that class's prototype with Decky's `afterPatch`. For the Activity section of a non-Steam game it returns a copy of the `<div>` with one extra child, the panel, after Steam's content. In every other case it returns Steam's element itself.
+Steam wraps the content of every game page tab in a small class component. Its `render` returns one `<div>` around the tab's content. The plugin patches `render` on that class's prototype with Decky's `afterPatch`. For a non-Steam game it returns a copy of the `<div>` with one extra child, the panel, before or after Steam's content. In Game Info the panel holds Steam's content and shows it until it has something better. In every other case it returns Steam's element itself.
 
 All of this is in `src/steam/gamePage.tsx`.
 
@@ -35,8 +35,33 @@ All of this is in `src/steam/gamePage.tsx`.
 | Steam's text field ignores `bIsPassword` but passes `type` to the input                        | Inspected the rendered input, then read the component's source                                           |
 | Decky's own Python has no `shlex`, but has `certifi`, `ssl`, `urllib`, `zipfile` and `hashlib` | Listed the modules inside Decky 4.0.1-pre1 for Linux                                                     |
 
+## Steam's achievements page
+
+Steam's full achievements page (`/library/app/<id>/achievements/my/individual`) supports several sets in one game, which it uses for DLC. RA's subsets fit it exactly, so the plugin fills that page instead of imitating it. This is in `src/steam/achievementsPage.ts`.
+
+The page reads from a TanStack Query cache, found with `findVar` as the object with `getQueryCache` and `setQueryData`. The plugin writes three entries just before it opens the page:
+
+| Key                                                | Content                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| `["achievements", appId, "schema_v2"]`             | The sets (`groups`) and their achievements. Group 0 is the "Base Game" |
+| `["achievements", appId, "globalpercentages"]`     | Percentage of players by achievement                                   |
+| `["achievements", appId, "user_achievements", id]` | What the Steam user with this id unlocked, and when                    |
+
+- The shapes come from reading the functions that fill these entries in Steam's own script.
+- The entries are dated a year ahead. Otherwise Steam would find them old and replace them with Valve's empty answer.
+- Steam puts its own address before each icon in `BuildCachedAchievementIconURL`. The plugin patches it to leave full addresses alone.
+- The entries go away by themselves some minutes after the page closes, and are written again each time it opens.
+
+## Look of the tabs
+
+Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam game with `getComputedStyle`. Steam's own class names change between builds, so they are not used.
+
 ## RetroAchievements
 
+- A subset is a game of its own in the web API, titled `Game [Subset - Name]`, with the player's progress under its own id. The plugin finds them by title in the list it already has. A title may name two games, as in `Red Version | Blue Version [Subset - Name]`. In the Nintendo DS list this finds the game of all 52 subsets that have achievements. A subset with a different title would not be shown. RA's newer API (v2, `games/<id>?include=achievementSets`) links sets to games directly but gives no id for the progress call.
+- RA has no call for "followed players who play this game". The plugin takes the game's most common achievement, asks for its latest 500 unlocks, and keeps the players the user follows. In games with many players, followed ones who played long ago are missed.
+- `API_GetUserGameLeaderboards` answers 422 when the game or the player has no entries.
+- Details are kept on disk: progress for a minute, community for an hour, followed players for six hours, usual times for a day. Signing out deletes them.
 - The hash rules are written in Python in `py_modules/emu_ra/hashing.py`, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped. They were compared with `rcheevos` on 8,516 generated files for all 34 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
 - Folder names come from the ROM folders of EmuDeck and ES-DE.
 - RA answers 403 to Python's default user agent and 401 to a wrong key. It asks unofficial clients to send a unique, descriptive user agent, so the plugin sends its name and version.
@@ -44,7 +69,8 @@ All of this is in `src/steam/gamePage.tsx`.
 
 ## Choices that are easy to undo by accident
 
-- Steam's content stays the first child and the panel second. With the panel first, React would remount Steam's content when the panel is added or removed.
+- The panel's slot is always there for a non-Steam game, even when the panel shows nothing. Steam's content would otherwise be mounted again when the panel appears.
+- The slot's key has the tab's name in it. Without it, a crash in one tab could carry over to another.
 - After a crash the panel stays off until the plugin reloads. Retrying on each visit would log a React error each time.
 - On removal the open page is re-rendered, so the panel goes at once. If the patch itself cannot be undone, it still adds nothing.
 
@@ -55,10 +81,13 @@ All of this is in `src/steam/gamePage.tsx`.
 | `RegisterSection` is renamed, or the class becomes a function component | Warning at load, no panel                                      |
 | Section names change, or the page stops using the class                 | Warning 10 seconds after a non-Steam game page opens, no panel |
 | `overview` moves or loses `BIsShortcut`                                 | Warning on the first game page, no panel                       |
+| The achievements cache cannot be found                                  | Warning at load, no "View All Achievements" button             |
+| The cache's keys or shapes change                                       | Steam's achievements page is empty or fails. The tabs are fine |
 | The history object moves                                                | The second warning above is lost. The panel is not affected    |
 
 ## Known limits
 
+- Another plugin that fills Game Info for non-Steam games is hidden by this one when the game is matched.
 - Enabling the plugin while a game page is open shows the panel only after the page renders again, for example on the next visit.
 - `@decky/ui`'s `unpatch` throws if another plugin replaced the same `render` without using Decky's patch functions.
 - With focus inside a tab's content on a freshly opened page, the first press of the next-tab key does nothing visible. Steam does the same without this plugin.

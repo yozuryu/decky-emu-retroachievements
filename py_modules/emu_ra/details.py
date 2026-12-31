@@ -1,0 +1,208 @@
+"""What RetroAchievements knows about one game, in the parts the game page shows.
+
+progress    the game, its achievements, and which of them the player has
+friends     players the player follows who play the game too
+community   comments, best players and leaderboards
+times       how long the game usually takes
+
+Every answer is kept on disk, so a page can show the last known details at once.
+"""
+
+import shutil
+import time
+from collections.abc import Callable
+from contextlib import suppress
+from datetime import UTC, datetime
+from pathlib import Path
+from threading import Lock
+from typing import Any
+
+from .ra_api import NothingFound, RaApi, RaError
+from .storage import Account, AccountFile, GameLists, read_json, write_json
+
+MEDIA_URL = "https://media.retroachievements.org"
+PLACEHOLDER_IMAGES = ("/Images/000001.png", "/Images/000002.png")  # RA's pictures for "no image yet"
+MINUTE = 60
+HOUR = 60 * MINUTE
+MOST_FRIENDS = 5  # each one costs a request
+MOST_COMMENTS = 24
+
+
+class Details:
+    def __init__(self, folder: Path, account: AccountFile, lists: GameLists, api: RaApi) -> None:
+        self._folder = folder
+        self._account = account
+        self._lists = lists
+        self._api = api
+        self._parts: dict[str, tuple[int, Callable[[Account, int, int], Any]]] = {
+            "progress": (MINUTE, self._progress),
+            "friends": (6 * HOUR, self._friends),
+            "community": (HOUR, self._community),
+            "times": (24 * HOUR, self._times),
+        }
+        # One request per part at a time. "friends" asks for "progress" while it waits, never the other way round.
+        self._locks = {part: Lock() for part in self._parts}
+
+    def saved(self, part: str, game_id: int) -> Any:
+        account = self._account.load()
+        saved = self._read(part, game_id, account) if account else None
+        return saved["data"] if saved else None
+
+    def load(self, part: str, system_id: int, game_id: int) -> Any:
+        """Details no older than the part allows. Raises RaError if RA does not give them."""
+        max_age, fetch = self._parts[part]
+        account = self._account.load()
+        if account is None:
+            raise RaError("signed out")
+        with self._locks[part]:
+            saved = self._read(part, game_id, account)
+            if saved and 0 <= time.time() - saved["fetched"] < max_age:
+                return saved["data"]
+            try:
+                data = fetch(account, system_id, game_id)
+            except (AttributeError, KeyError, TypeError, ValueError) as error:
+                raise RaError(f"unexpected answer ({type(error).__name__})") from None
+            if self._account.load() == account:
+                with suppress(OSError):  # the details can still be shown when they cannot be kept
+                    write_json(
+                        self._path(part, game_id), {"username": account.username, "fetched": time.time(), "data": data}
+                    )
+            return data
+
+    def forget(self) -> None:
+        shutil.rmtree(self._folder, ignore_errors=True)
+
+    def _path(self, part: str, game_id: int) -> Path:
+        if part not in self._parts:
+            raise ValueError(part)
+        return self._folder / f"{int(game_id)}-{part}.json"
+
+    def _read(self, part: str, game_id: int, account: Account) -> Any:
+        saved = read_json(self._path(part, game_id))
+        try:
+            belongs = saved["username"] == account.username and saved["data"] is not None
+            return {"fetched": float(saved["fetched"]), "data": saved["data"]} if belongs else None
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def _progress(self, account: Account, system_id: int, game_id: int) -> Any:
+        game = self._api.progress(game_id, account.username, account.key)
+        subsets = [
+            _achievement_set(self._api.progress(id, account.username, account.key), name)
+            for id, name in self._lists.subsets(system_id, game_id, account.key)
+        ]
+        return {
+            "username": account.username,
+            "boxArt": _image(game["ImageBoxArt"]),
+            "screenshots": [_image(game["ImageTitle"]), _image(game["ImageIngame"])],
+            "developer": game["Developer"],
+            "publisher": game["Publisher"],
+            "genre": game["Genre"],
+            "released": _seconds(game["Released"]),
+            "releasedPrecision": game["ReleasedAtGranularity"],
+            "players": game["NumDistinctPlayers"],
+            "playtime": game["UserTotalPlaytime"],
+            "award": game["HighestAwardKind"],
+            "forumTopic": game["ForumTopicID"],
+            "sets": [_achievement_set(game, None), *subsets],
+        }
+
+    def _friends(self, account: Account, system_id: int, game_id: int) -> Any:
+        progress = self.load("progress", system_id, game_id)
+        achievements = progress["sets"][0]["achievements"]
+        if not achievements:
+            return {"total": 0, "friends": []}
+        # RA cannot list the followed players of one game. Nearly everyone who plays it has its most common achievement,
+        # so the players who unlocked that one are compared with the followed ones.
+        most_common = max(achievements, key=lambda achievement: achievement["rate"])
+        followed = {user["User"] for user in self._api.followed_users(account.key)["Results"]}
+        if not followed:
+            return {"total": 0, "friends": []}
+        unlocks = self._api.unlocks(most_common["id"], account.key)["Unlocks"]
+        players = list(dict.fromkeys(unlock["User"] for unlock in unlocks if unlock["User"] in followed))
+        friends = []
+        for player in players[:MOST_FRIENDS]:
+            game = self._api.progress(game_id, player, account.key)
+            unlocked = [item for item in _achievement_set(game, None)["achievements"] if item["unlocked"]]
+            friends.append({"username": player, "achievements": unlocked})
+        return {"total": len(players), "friends": friends}
+
+    def _community(self, account: Account, _system_id: int, game_id: int) -> Any:
+        comments = self._api.comments(game_id, MOST_COMMENTS, account.key)
+        boards = self._api.leaderboards(game_id, account.key)["Results"]
+        own = {}
+        if boards:
+            with suppress(NothingFound):
+                entries = self._api.user_leaderboards(game_id, account.username, account.key)["Results"]
+                own = {board["ID"]: board["UserEntry"] for board in entries}
+        return {
+            "comments": [
+                {"username": item["User"], "text": item["CommentText"], "time": _seconds(item["Submitted"])}
+                for item in comments["Results"]
+            ],
+            "totalComments": comments["Total"],
+            "latestMasters": [_ranked(user) for user in self._api.latest_masters(game_id, account.key)],
+            "highScores": [_ranked(user) for user in self._api.high_scores(game_id, account.key)],
+            "leaderboards": [
+                {
+                    "id": board["ID"],
+                    "title": board["Title"].strip(),
+                    "description": board["Description"],
+                    "best": _entry(board.get("TopEntry")),
+                    "own": _entry(own.get(board["ID"])),
+                }
+                for board in boards
+            ],
+        }
+
+    def _times(self, account: Account, _system_id: int, game_id: int) -> Any:
+        times = self._api.median_times(game_id, account.key)
+        return {
+            "beat": times["MedianTimeToBeatHardcore"] or times["MedianTimeToBeat"],
+            "master": times["MedianTimeToMaster"] or times["MedianTimeToComplete"],
+        }
+
+
+def _achievement_set(game: Any, name: str | None) -> dict[str, Any]:
+    # An empty list is how PHP writes an empty object.
+    achievements = game["Achievements"].values() if game["Achievements"] else []
+    players = max(1, game["NumDistinctPlayers"])
+    return {
+        "id": game["ID"],
+        "name": name,
+        "achievements": [
+            {
+                "id": item["ID"],
+                "title": item["Title"],
+                "description": item["Description"],
+                "points": item["Points"],
+                "type": item["Type"],
+                "badge": f"{MEDIA_URL}/Badge/{item['BadgeName']}.png",
+                "lockedBadge": f"{MEDIA_URL}/Badge/{item['BadgeName']}_lock.png",
+                "rate": min(100, 100 * item["NumAwarded"] / players),
+                "unlocked": _seconds(item.get("DateEarned") or item.get("DateEarnedHardcore")),
+                "hardcore": bool(item.get("DateEarnedHardcore")),
+            }
+            for item in sorted(achievements, key=lambda item: item["DisplayOrder"])
+        ],
+    }
+
+
+def _ranked(user: Any) -> dict[str, Any]:
+    return {"username": user["User"], "points": user["TotalScore"], "time": _seconds(user["LastAward"])}
+
+
+def _entry(entry: Any) -> dict[str, Any] | None:
+    return entry and {"username": entry["User"], "score": entry["FormattedScore"], "rank": entry.get("Rank", 1)}
+
+
+def _image(path: str | None) -> str | None:
+    return f"{MEDIA_URL}{path}" if path and path not in PLACEHOLDER_IMAGES else None
+
+
+def _seconds(date: str | None) -> int | None:
+    """RA writes dates in UTC, with or without saying so."""
+    if not date:
+        return None
+    parsed = datetime.fromisoformat(date)
+    return int((parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)).timestamp())

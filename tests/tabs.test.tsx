@@ -1,0 +1,323 @@
+import { act, type ReactElement, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { accountChanged } from "../src/account";
+import type { Achievement, Details, GameStatus } from "../src/backend";
+import { ActivityTab } from "../src/tabs/ActivityTab";
+import { CommunityTab } from "../src/tabs/CommunityTab";
+import { GameInfoTab } from "../src/tabs/GameInfoTab";
+import { YourStuffTab } from "../src/tabs/YourStuffTab";
+
+const backend = vi.hoisted(() => ({
+  identify: (_command: string): Promise<unknown> => Promise.resolve(),
+  saved: {} as Record<string, unknown>,
+  load: (_part: string): Promise<unknown> => Promise.resolve(),
+}));
+
+vi.mock("@decky/api", () => ({
+  callable:
+    (method: string) =>
+    async (argument: string): Promise<unknown> => {
+      if (method === "identify") return backend.identify(argument);
+      if (method === "saved_details") return backend.saved[argument] ?? null;
+      return method === "load_details" ? backend.load(argument) : undefined;
+    },
+}));
+vi.mock("@decky/ui", () => ({
+  Focusable: ({ children, onActivate, onGamepadFocus, className }: Record<string, never>) => (
+    // biome-ignore lint/a11y: a stand-in
+    <div className={className} onClick={onActivate} onMouseOver={onGamepadFocus}>
+      {children}
+    </div>
+  ),
+  DialogButton: ({ children, onClick }: { children: ReactNode; onClick(): void }) => (
+    <button type="button" onClick={onClick}>
+      {children}
+    </button>
+  ),
+  Navigation: { NavigateToExternalWeb: vi.fn() },
+}));
+
+const file = "game.nes";
+const game = { id: 7, title: "Homebrew Deluxe", system: "NES", systemId: 7, achievements: 3, points: 30 };
+const matched: GameStatus = { state: "matched", file, game };
+const shortcut = { appId: 1, name: "My shortcut" };
+const DAY = 24 * 60 * 60;
+const NOON = Date.UTC(2020, 5, 15, 12) / 1000;
+
+const achievement = (id: number, more: Partial<Achievement> = {}): Achievement => ({
+  id,
+  title: `Title ${id}`,
+  description: `Description ${id}`,
+  points: 10,
+  type: null,
+  badge: `https://media/${id}.png`,
+  lockedBadge: `https://media/${id}_lock.png`,
+  rate: 50,
+  unlocked: null,
+  hardcore: false,
+  ...more,
+});
+
+const details = (): Details => ({
+  progress: {
+    username: "Player",
+    boxArt: null,
+    screenshots: [null, "https://media/shot.png"],
+    developer: "Dev",
+    publisher: null,
+    genre: "Puzzle",
+    released: 631152000, // 1 January 1990 in UTC, still 1989 in America
+    releasedPrecision: "year",
+    players: 1234,
+    playtime: 5400,
+    award: null,
+    forumTopic: 9,
+    sets: [
+      {
+        id: 7,
+        name: null,
+        achievements: [
+          achievement(1, { unlocked: NOON }),
+          achievement(2, { unlocked: NOON + DAY, hardcore: true }),
+          achievement(3, { type: "missable", points: 1 }),
+        ],
+      },
+    ],
+  },
+  friends: { total: 0, friends: [] },
+  community: { comments: [], totalComments: 0, latestMasters: [], highScores: [], leaderboards: [] },
+  times: { beat: 3600, master: null },
+});
+
+const unregister = vi.fn();
+let answers: boolean;
+let gameClosed: (change: { unAppID: number; bRunning: boolean }) => void;
+let root: Root;
+let page: HTMLElement;
+
+const open = (tab: ReactElement) => act(async () => root.render(tab));
+const text = () => {
+  const copy = page.cloneNode(true) as HTMLElement;
+  for (const style of copy.querySelectorAll("style")) style.remove();
+  return copy.textContent ?? "";
+};
+const answerWith = (all: Details) => {
+  backend.load = vi.fn(async (part) => ({ data: all[part as keyof Details] }));
+};
+const press = (label: string) =>
+  act(async () => [...page.querySelectorAll("button")].find((button) => button.textContent === label)?.click());
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  answers = true;
+  unregister.mockReset();
+  vi.stubGlobal("SteamClient", {
+    Apps: {
+      RegisterForAppDetails(appId: number, callback: (details: object) => void) {
+        if (answers) callback({ strShortcutExe: '"/emu"', strShortcutLaunchOptions: `"/roms/${appId}.nes"` });
+        return { unregister };
+      },
+    },
+    GameSessions: {
+      RegisterForAppLifetimeNotifications(callback: typeof gameClosed) {
+        gameClosed = callback;
+        return { unregister() {} };
+      },
+    },
+  });
+  accountChanged(); // forgets what earlier tests were told
+  backend.identify = async () => matched;
+  backend.saved = {};
+  answerWith(details());
+  page = document.createElement("div");
+  root = createRoot(page);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+test.each<[string, GameStatus, string[]]>([
+  ["no achievements", { state: "no-set", file, game }, ["Homebrew Deluxe", "no achievements yet"]],
+  [
+    "unknown version",
+    { state: "unknown-hash", file, hash: "abc", system: "NES" },
+    ["My shortcut", "does not know", file, "abc"],
+  ],
+  ["missing file", { state: "unreadable", file, reason: "missing" }, ["My shortcut", "missing", file]],
+  ["unsupported file", { state: "unreadable", file, reason: "unsupported" }, ["cannot identify this kind", file]],
+  ["damaged file", { state: "unreadable", file, reason: "damaged" }, ["damaged", file]],
+  ["old key", { state: "unavailable", file, reason: "key-rejected" }, ["Sign in again"]],
+  ["no answer", { state: "unavailable", file, reason: "no-answer" }, ["did not answer"]],
+  ["signed out", { state: "signed-out", file }, ["Sign in to RetroAchievements"]],
+  ["not a ROM", { state: "not-a-rom" }, ["does not look like an emulated game"]],
+])("Activity explains the state: %s", async (_name, status, texts) => {
+  const empty = details();
+  empty.progress.sets[0].achievements = [];
+  answerWith(empty);
+  backend.identify = vi.fn(async () => status);
+  await open(<ActivityTab {...shortcut} />);
+  for (const expected of texts) expect(text()).toContain(expected);
+  expect(backend.identify).toHaveBeenCalledExactlyOnceWith('"/emu" "/roms/1.nes"');
+  expect(unregister).toHaveBeenCalledOnce();
+});
+
+test("the other tabs stay as Steam made them when there is no matching game", async () => {
+  backend.identify = async () => ({ state: "not-a-rom" });
+  await open(
+    <>
+      <YourStuffTab {...shortcut} page={null} />
+      <CommunityTab {...shortcut} />
+      <GameInfoTab {...shortcut}>Steam's text</GameInfoTab>
+    </>,
+  );
+  expect(page.innerHTML).toBe("Steam's text");
+});
+
+test("Activity lists unlocks by day and player, newest first", async () => {
+  const all = details();
+  all.friends = {
+    total: 1,
+    friends: [{ username: "Friend", achievements: [achievement(3, { unlocked: NOON + 60 })] }],
+  };
+  answerWith(all);
+  await open(<ActivityTab {...shortcut} />);
+  expect(text()).toContain("1 player you follow has played this game");
+  expect(text()).toMatch(
+    /June 16, 2020Player achieved.*Title 2.*June 15, 2020Friend achieved.*Title 3.*Player achieved.*Title 1/,
+  );
+  expect(text().match(/June 15, 2020/g)).toHaveLength(1);
+});
+
+test("shows the last known details first, then newer ones", async () => {
+  const old = details();
+  old.progress.username = "Old";
+  backend.saved = { progress: old.progress };
+  let answer: (value: unknown) => void = () => {};
+  backend.load = (part) =>
+    new Promise((resolve) => {
+      if (part === "progress") answer = resolve;
+    });
+  await open(<ActivityTab {...shortcut} />);
+  expect(text()).toContain("Old achieved");
+  await act(async () => answer({ data: details().progress }));
+  expect(text()).toContain("Player achieved");
+  expect(text()).not.toContain("Old");
+});
+
+test("says when the details may be out of date", async () => {
+  backend.saved = { progress: details().progress };
+  backend.load = async () => ({ error: "no-answer" });
+  await open(<ActivityTab {...shortcut} />);
+  expect(text()).toContain("Player achieved");
+  expect(text()).toContain("may not be up to date");
+});
+
+test("loads new details when the game closes", async () => {
+  await open(<YourStuffTab {...shortcut} page={null} />);
+  expect(backend.load).toHaveBeenCalledTimes(1);
+  await act(async () => gameClosed({ unAppID: 1, bRunning: true }));
+  await act(async () => gameClosed({ unAppID: 2, bRunning: false }));
+  expect(backend.load).toHaveBeenCalledTimes(1);
+  await act(async () => gameClosed({ unAppID: 1, bRunning: false }));
+  expect(backend.load).toHaveBeenCalledTimes(2);
+});
+
+test("Your Stuff shows progress and opens Steam's page", async () => {
+  const steamPage = { open: vi.fn(), disconnect() {} };
+  await open(<YourStuffTab {...shortcut} page={steamPage} />);
+  expect(text()).toContain("You've unlocked 2/3 (67%)");
+  expect(text()).toContain("20 of 21 points · 1.5 hours played");
+  expect(text()).toContain("Title 2"); // the latest unlock is open
+  expect(text()).toContain("Hardcore");
+  expect(text()).not.toContain("Title 3");
+  await press("View All Achievements");
+  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, details().progress.sets);
+});
+
+test("Your Stuff opens the badge that has focus", async () => {
+  await open(<YourStuffTab {...shortcut} page={null} />);
+  const locked = page.querySelector(".emu-ra-locked .emu-ra-badge") as HTMLElement;
+  await act(async () => locked.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
+  expect(text()).toContain("Title 3");
+  expect(text()).toContain("1 point · Missable");
+  expect(page.querySelector("button")).toBeNull();
+});
+
+test("Your Stuff has a card for each set", async () => {
+  const all = details();
+  all.progress.sets.push({ id: 8, name: "Bonus", achievements: [achievement(4)] });
+  answerWith(all);
+  await open(<YourStuffTab {...shortcut} page={null} />);
+  expect(text()).toContain("Base Game: 2/3 (67%)");
+  expect(text()).toContain("Bonus: 0/1 (0%)");
+});
+
+test("Community shows players, leaderboards and comments", async () => {
+  const all = details();
+  const board = (id: number, own: boolean) => ({
+    id,
+    title: `Board ${id}`,
+    description: "",
+    best: { username: "Best", score: "9", rank: 1 },
+    own: own ? { username: "Player", score: "5", rank: 12 } : null,
+  });
+  all.community = {
+    comments: [{ username: "Fan", text: "Nice", time: NOON }],
+    totalComments: 30,
+    latestMasters: [],
+    highScores: [{ username: "Top", points: 30, time: null }],
+    leaderboards: [board(1, false), board(2, false), board(3, false), board(4, false), board(5, false), board(6, true)],
+  };
+  answerWith(all);
+  await open(<CommunityTab {...shortcut} />);
+  expect(text()).toContain("Top30 points");
+  expect(text()).not.toContain("Latest Masters");
+  expect(text()).toMatch(/Leaderboards.*Board 6.*You are number 12.*Board 1/);
+  expect(text()).toContain("Comments (30)");
+  expect(text()).toContain("Nice");
+  expect(text()).not.toContain("Board 5");
+  await press("Show All 6");
+  expect(text()).toContain("Board 5");
+});
+
+test("Game Info replaces Steam's text", async () => {
+  await open(<GameInfoTab {...shortcut}>Steam's text</GameInfoTab>);
+  expect(text()).not.toContain("Steam's text");
+  expect(text()).toContain("Homebrew DeluxeSystem: NESDeveloper: DevGenre: PuzzleRelease Date: 1990");
+  expect(text()).toContain("Usual Time to Beat: 1 hour");
+  expect(text()).not.toContain("Master");
+  expect(page.querySelectorAll("img")).toHaveLength(1);
+});
+
+test("checks again when the player signs in", async () => {
+  backend.identify = async () => ({ state: "signed-out", file });
+  await open(<ActivityTab {...shortcut} />);
+  backend.identify = async () => matched;
+  await act(async () => accountChanged());
+  expect(text()).toContain("Player achieved");
+});
+
+test("ignores a late answer for the previous game", async () => {
+  const waiting: ((status: GameStatus) => void)[] = [];
+  backend.identify = () => new Promise((resolve) => waiting.push(resolve));
+  await open(<ActivityTab {...shortcut} appId={1} />);
+  await open(<ActivityTab {...shortcut} appId={2} />);
+  await act(async () => waiting[1](matched));
+  await act(async () => waiting[0]({ state: "not-a-rom" }));
+  expect(text()).toContain("Player achieved");
+});
+
+test("says so when Steam does not answer", async () => {
+  vi.useFakeTimers();
+  answers = false;
+  await open(<ActivityTab {...shortcut} />);
+  expect(text()).toContain("Checking");
+  await act(async () => vi.advanceTimersByTime(60_000));
+  expect(text()).toContain("Something went wrong");
+  expect(unregister).toHaveBeenCalledOnce();
+});

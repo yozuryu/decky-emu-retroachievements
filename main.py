@@ -5,6 +5,7 @@ from typing import Any
 
 import certifi
 import decky
+from emu_ra.details import Details
 from emu_ra.identify import Identifier
 from emu_ra.ra_api import KeyRejected, RaApi, RaError, UnknownUser
 from emu_ra.storage import Account, AccountFile, GameLists
@@ -19,9 +20,10 @@ class Plugin:
             f"{decky.DECKY_PLUGIN_NAME}/{decky.DECKY_PLUGIN_VERSION}",
         )
         self._account = AccountFile(Path(decky.DECKY_PLUGIN_SETTINGS_DIR) / "account.json")
-        self._identifier = Identifier(
-            self._account, GameLists(Path(decky.DECKY_PLUGIN_RUNTIME_DIR) / "game-lists", self._api)
-        )
+        data = Path(decky.DECKY_PLUGIN_RUNTIME_DIR)
+        lists = GameLists(data / "game-lists", self._api)
+        self._identifier = Identifier(self._account, lists)
+        self._details = Details(data / "details", self._account, lists, self._api)
 
     async def get_username(self) -> str | None:
         account = self._account.load()
@@ -44,9 +46,24 @@ class Plugin:
 
     async def sign_out(self) -> None:
         self._account.delete()
+        await asyncio.to_thread(self._details.forget)
 
     async def identify(self, command: str) -> dict[str, Any]:
         return await asyncio.to_thread(self._identifier.identify, command)
+
+    async def saved_details(self, part: str, game_id: int) -> Any:
+        """The last known details, however old, or None. Does not wait for RA."""
+        return await asyncio.to_thread(self._details.saved, part, game_id)
+
+    async def load_details(self, part: str, system_id: int, game_id: int) -> dict[str, Any]:
+        """Recent details from RA: {"data": ...} or {"error": ...}."""
+        try:
+            return {"data": await asyncio.to_thread(self._details.load, part, system_id, game_id)}
+        except KeyRejected:
+            return {"error": "key-rejected"}
+        except RaError as error:
+            decky.logger.warning("Could not load %s of game %s: %s", part, game_id, error)
+            return {"error": "no-answer"}
 
     async def log_warning(self, message: str) -> None:
         decky.logger.warning(message)

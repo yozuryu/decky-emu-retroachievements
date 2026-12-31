@@ -6,7 +6,7 @@ Public name: Decky Emu RetroAchievements. Inside Decky: `Emu-RetroAchievements`.
 
 When a player opens an emulated game (a non-Steam shortcut) in Steam's Big Picture / Gaming Mode, the game page shows real RetroAchievements (RA) data where it would otherwise be empty.
 
-Achievements only. Descriptions, ratings and other metadata sources are out of scope for now.
+RetroAchievements is the only source. Descriptions, ratings and artwork from elsewhere are out of scope for now.
 
 ## Origin rules
 
@@ -54,11 +54,17 @@ Every game ends in exactly one state, and the interface always says which:
 | signed-out   | No RA account is configured                                           |
 | unavailable  | RA did not answer and there is no saved list, or RA refused the key   |
 
-### Phase 2: achievements
+### Phase 2: fill the tabs (done)
 
-- Progress, unlocked and locked achievements, hardcore and casual shown separately.
-- Activity: unlocks by date. Community: RA comments and top players.
-- Cached data is shown first with its age, then refreshed.
+- Activity: unlocks by day, by the player and by up to five followed players who have the game's most common achievement.
+- Your Stuff: progress, unlocked and locked achievements, hardcore unlocks marked, one card per set. "View All Achievements" opens Steam's own achievements page, filled with RA's sets.
+- Community: latest masters, high scores, leaderboards with the player's own entry, comments.
+- Game Info: replaces Steam's "detailed information is unavailable" once RA's data is there.
+- Only the Activity tab explains why there is nothing to show. The other tabs stay as Steam made them.
+- The last known data is shown first, then refreshed. If it cannot be refreshed, the Activity tab says so.
+- The game's progress is refreshed when the game closes.
+
+Still to do: hero image, logo and cover in the page's header, for which RA has no artwork of a suitable size.
 
 ## Design constraints for all phases
 

@@ -48,7 +48,7 @@ class IdentifyTest(FakeRa):
             {
                 "state": "matched",
                 "file": "game.nes",
-                "game": {"id": 7, "title": "Homebrew", "system": "NES", "achievements": 5, "points": 50},
+                "game": {"id": 7, "title": "Homebrew", "system": "NES", "systemId": 7, "achievements": 5, "points": 50},
             },
         )
 

@@ -2,7 +2,16 @@
 
 A [Decky Loader](https://decky.xyz) plugin that brings [RetroAchievements](https://retroachievements.org) to the game pages of emulated games in Steam's Gaming Mode.
 
-**Early development.** It recognises cartridge games and shows the matching RetroAchievements game in the Activity tab: its title, system, number of achievements and points. It does not show the achievements themselves yet. Disc games, arcade games and 7z files are not recognised yet. See [docs/SPEC.md](docs/SPEC.md) for the plan.
+**Early development.** It recognises cartridge games. Disc games, arcade games and 7z files are not recognised yet. See [docs/SPEC.md](docs/SPEC.md) for the plan.
+
+For a game it recognises, it fills the tabs of the game page:
+
+- **Activity**: what you and the players you follow unlocked, by day.
+- **Your Stuff**: your progress, unlocked and locked achievements, with a card for each subset. A button opens the full list in Steam's own achievements page.
+- **Community**: latest masters, high scores, leaderboards and comments.
+- **Game Info**: box art, developer, publisher, genre, release date, usual times to beat and master, and screenshots.
+
+The plugin's own texts are in English only.
 
 ## Requirements
 
