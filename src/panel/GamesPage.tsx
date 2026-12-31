@@ -29,7 +29,7 @@ export function GamesPage() {
     <>
       <style>{styles}</style>
       <SidebarNavigation
-        title="RetroAchievements"
+        title="Games"
         showTitle
         pages={groups.map(({ id, label, color, games }) => ({
           route: `${GAMES_ROUTE}/${id}`,
