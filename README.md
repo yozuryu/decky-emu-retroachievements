@@ -21,7 +21,7 @@
 A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](https://retroachievements.org) progress on the Steam page of your emulated games, laid out the way Steam does it for its own games.
 
 <p align="center">
-  <img src="docs/images/games.webp" width="100%" alt="Four game pages side by side: The Minish Cap, Pokémon Emerald, Golden Sun, and Digital Devil Saga. Each has its play time, progress, and latest achievement.">
+  <img src="docs/images/games.webp" width="100%" alt="Four game pages side by side: The Wind Waker, Pokémon Emerald, Golden Sun, and Final Fantasy VII. Each has its play time, progress, and latest achievement.">
 </p>
 
 > [!NOTE]
