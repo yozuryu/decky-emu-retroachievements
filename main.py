@@ -12,8 +12,12 @@ from emu_ra.storage import Account, AccountFile, GameLists
 
 class Plugin:
     def __init__(self) -> None:
-        # Decky's own Python does not know where SteamOS keeps its certificates.
-        self._api = RaApi(ssl.create_default_context(cafile=certifi.where()), "Decky-Plugin/1.0")
+        self._api = RaApi(
+            # Decky's own Python does not know where SteamOS keeps its certificates.
+            ssl.create_default_context(cafile=certifi.where()),
+            # RA asks unofficial clients to say who they are.
+            f"{decky.DECKY_PLUGIN_NAME}/{decky.DECKY_PLUGIN_VERSION}",
+        )
         self._account = AccountFile(Path(decky.DECKY_PLUGIN_SETTINGS_DIR) / "account.json")
         self._identifier = Identifier(
             self._account, GameLists(Path(decky.DECKY_PLUGIN_RUNTIME_DIR) / "game-lists", self._api)

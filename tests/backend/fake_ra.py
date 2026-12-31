@@ -18,6 +18,7 @@ class FakeRa(unittest.TestCase):
         self.status = 200
         self.games: Any = []
         self.requests: list[str] = []
+        self.user_agent = ""
         test = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -25,8 +26,9 @@ class FakeRa(unittest.TestCase):
                 address = urlsplit(self.path)
                 query = {name: values[0] for name, values in parse_qs(address.query).items()}
                 test.requests.append(address.path.rsplit("/", 1)[1])
+                test.user_agent = self.headers["User-Agent"]
                 status, answer = test.status, test.games
-                if self.headers["User-Agent"].startswith("Python"):
+                if test.user_agent.startswith("Python"):
                     status = 403
                 elif query.get("y") != KEY:
                     status = 401

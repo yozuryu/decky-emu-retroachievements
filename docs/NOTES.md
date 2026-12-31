@@ -39,7 +39,7 @@ All of this is in `src/steam/gamePage.tsx`.
 
 - The hash rules are written in Python in `py_modules/emu_ra/hashing.py`, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped. They were compared with `rcheevos` on 8,516 generated files for all 34 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
 - Folder names come from the ROM folders of EmuDeck and ES-DE.
-- RA answers 403 to Python's default user agent and 401 to a wrong key.
+- RA answers 403 to Python's default user agent and 401 to a wrong key. It asks unofficial clients to send a unique, descriptive user agent, so the plugin sends its name and version.
 - RA asks for `API_GetGameList` answers to be cached for long, so each system's list is kept for a week. If RA cannot be reached, an older list is used.
 
 ## Choices that are easy to undo by accident

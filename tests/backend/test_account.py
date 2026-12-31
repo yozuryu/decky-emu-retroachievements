@@ -23,6 +23,7 @@ class AccountTest(FakeRa, IsolatedAsyncioTestCase):
         # Decky provides these two when it runs the plugin.
         decky: Any = ModuleType("decky")
         decky.DECKY_PLUGIN_SETTINGS_DIR = decky.DECKY_PLUGIN_RUNTIME_DIR = str(self.folder)
+        decky.DECKY_PLUGIN_NAME, decky.DECKY_PLUGIN_VERSION = "Emu-RetroAchievements", "1.2.3"
         decky.logger = logger
         certifi: Any = ModuleType("certifi")
         certifi.where = lambda: None
@@ -38,6 +39,7 @@ class AccountTest(FakeRa, IsolatedAsyncioTestCase):
         self.assertIsNone(await self.plugin.get_username())
         self.assertEqual(await self.plugin.sign_in(" player ", f" {KEY}\n"), {"username": "Player"})
         self.assertEqual(await self.plugin.get_username(), "Player")
+        self.assertEqual(self.user_agent, "Emu-RetroAchievements/1.2.3")
 
         saved = self.folder / "account.json"
         self.assertEqual(stat.S_IMODE(saved.stat().st_mode), 0o600)
