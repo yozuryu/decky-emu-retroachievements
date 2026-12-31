@@ -59,6 +59,8 @@ Decky's Mac build needs `LIVE_RELOAD=0`. [docs/NOTES.md](docs/NOTES.md#decky-on-
 
 ## Release
 
+Before the first release, remove the note in the README that says there is none.
+
 1. Set the new version in `package.json`, and commit it to `main`.
 2. Wait until the build passes.
 3. Push a tag with the same version, such as `v0.1.0`.
