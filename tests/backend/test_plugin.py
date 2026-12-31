@@ -62,6 +62,9 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         await self.plugin.log_warning("Something is off")
         self.assertIn("Something is off", self.log.getvalue())
 
+    async def test_says_whether_requests_are_held_back(self) -> None:
+        self.assertFalse(await self.plugin.is_waiting())
+
     async def test_failed_sign_in_keeps_the_saved_account(self) -> None:
         await self.plugin.sign_in("player", KEY)
         self.assertEqual(await self.plugin.sign_in("player", "wrong"), {"error": "key-rejected"})

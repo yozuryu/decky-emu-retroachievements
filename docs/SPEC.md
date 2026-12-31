@@ -46,7 +46,8 @@ Every game ends in exactly one state, and the interface always says which:
 
 ## Menu
 
-- "Scan Games" checks every non-Steam game and groups the results. The scan goes on when the menu closes, can be stopped, and ends early if RA does not answer.
+- "Scan Games" checks every non-Steam game and groups the results. The scan goes on when the menu closes, stops at once when asked, and ends early if RA does not answer.
+- If the scan has to wait to stay within the limit on requests, the menu says so.
 - Each group opens on a page of its own, as a library can have hundreds of games.
 - The menu shows how much is saved and can clear it.
 

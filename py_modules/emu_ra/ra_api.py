@@ -46,11 +46,15 @@ class _Pace:
         self._recent: deque[float] = deque(maxlen=MOST_REQUESTS_PER_MINUTE)
         self._paused_until = 0.0
         self._lock = Lock()
+        self.is_full = False  # while a request waits because too many were sent in the last minute
 
     def wait_for_turn(self) -> None:
         with self._lock:
-            if len(self._recent) == MOST_REQUESTS_PER_MINUTE:
-                time.sleep(max(0.0, self._recent[0] + 60 - time.monotonic()))
+            wait = self._recent[0] + 60 - time.monotonic() if len(self._recent) == MOST_REQUESTS_PER_MINUTE else 0
+            if wait > 0:
+                self.is_full = True
+                time.sleep(wait)
+                self.is_full = False
             now = time.monotonic()
             if now < self._paused_until:
                 raise RaError("waiting because RA was too busy")
@@ -66,6 +70,11 @@ class RaApi:
         self._pace = _Pace()
         self._ssl_context = ssl_context
         self._user_agent = user_agent  # RA refuses Python's default one
+
+    @property
+    def is_waiting(self) -> bool:
+        """Whether a request is held back to stay within the limit."""
+        return self._pace.is_full
 
     def user_name(self, username: str, key: str) -> str:
         """The user's name as RA writes it. Fails if the key or the user is not valid."""

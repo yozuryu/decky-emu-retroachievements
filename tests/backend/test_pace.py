@@ -17,6 +17,7 @@ class PaceTest(FakeRa):
         self.api = RaApi(None, "Test/1")
 
     def sleep(self, seconds: float) -> None:
+        self.assertTrue(self.api.is_waiting)
         self.slept.append(seconds)
         self.now += seconds
 
@@ -34,6 +35,7 @@ class PaceTest(FakeRa):
         self.assertEqual(sum(self.slept), 0)
         self.ask()
         self.assertEqual(sum(self.slept), 60 - ra_api.MOST_REQUESTS_PER_MINUTE)
+        self.assertFalse(self.api.is_waiting)
 
     def test_asks_nothing_for_as_long_as_ra_says(self) -> None:
         self.status, self.headers = 429, {"Retry-After": "90"}

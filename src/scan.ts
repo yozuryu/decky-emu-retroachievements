@@ -1,6 +1,6 @@
 // Checks every non-Steam game at once. The scan goes on while the panel is closed, so its state is kept here.
 import { useSyncExternalStore } from "react";
-import { identify, type ScannedGame, type ServiceProblem, savedScan, saveScan } from "./backend";
+import { identify, isWaiting, type ScannedGame, type ServiceProblem, savedScan, saveScan } from "./backend";
 import { reportProblem } from "./log";
 import { getLaunchCommand, listShortcuts } from "./steam/shortcut";
 
@@ -8,14 +8,26 @@ export interface Scan {
   /** The games in the library that were scanned, now or earlier. */
   games: ScannedGame[];
   time: number | null;
-  running: { done: number; total: number; name: string } | null;
+  running: Progress | null;
   /** Why the last scan ended early. */
   problem: ServiceProblem | null;
 }
 
+export interface Progress {
+  /** What this scan has found so far. */
+  games: ScannedGame[];
+  total: number;
+  /** The game that is being checked. */
+  name: string;
+  /** Whether it has to wait to stay within RetroAchievements' limit. */
+  waiting: boolean;
+}
+
+const WAITING_CHECK_MS = 1_000;
+
 const NOTHING: Scan = { games: [], time: null, running: null, problem: null };
 let scan = NOTHING;
-let stopping = false;
+let stop: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 function update(change: Partial<Scan>) {
@@ -38,34 +50,44 @@ export async function loadSavedScan() {
 
 export const forgetScan = () => update(NOTHING);
 
-export const stopScan = () => {
-  stopping = true;
-};
+/** Stops at once. The backend still finishes the game it is checking, and keeps its hash. */
+export const stopScan = () => stop?.();
 
 export async function startScan() {
   if (scan.running) return;
-  stopping = false;
   const shortcuts = listShortcuts();
-  const found = new Map(scan.games.map((game) => [game.appId, game]));
+  const found: ScannedGame[] = [];
   let problem: ServiceProblem | null = null;
-  let isNew = false;
 
-  for (const [done, { appId, name }] of shortcuts.entries()) {
-    if (stopping) break;
-    update({ running: { done, total: shortcuts.length, name }, problem: null });
-    const status = await check(appId);
-    if (status.state === "signed-out") break;
+  const stopped = new Promise<null>((resolve) => {
+    stop = () => resolve(null);
+  });
+  const timer = window.setInterval(showWaiting, WAITING_CHECK_MS);
+
+  for (const { appId, name } of shortcuts) {
+    update({ running: { games: [...found], total: shortcuts.length, name, waiting: false }, problem: null });
+    const status = await Promise.race([check(appId), stopped]);
+    if (!status || status.state === "signed-out") break;
     if (status.state === "unavailable") {
       problem = status.reason; // it would be the same for the others
       break;
     }
-    found.set(appId, { appId, name, status });
-    isNew = true;
+    found.push({ appId, name, status });
   }
 
-  const games = shortcuts.flatMap(({ appId }) => found.get(appId) ?? []);
+  window.clearInterval(timer);
+  stop = null;
+  const latest = new Map([...scan.games, ...found].map((game) => [game.appId, game]));
+  const games = shortcuts.flatMap(({ appId }) => latest.get(appId) ?? []);
   update({ games, running: null, problem });
-  if (isNew) update({ time: await saveScan(games) });
+  if (found.length > 0) update({ time: await saveScan(games) });
+}
+
+async function showWaiting() {
+  const before = scan.running;
+  const waiting = await isWaiting().catch(() => false);
+  // The scan may have moved on to the next game in the meantime.
+  if (before && scan.running === before && before.waiting !== waiting) update({ running: { ...before, waiting } });
 }
 
 async function check(appId: number): Promise<ScannedGame["status"]> {

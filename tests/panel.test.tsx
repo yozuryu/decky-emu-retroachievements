@@ -96,6 +96,7 @@ beforeEach(() => {
     sign_in: vi.fn(async () => ({ username: "Player" })),
     sign_out: vi.fn(async () => undefined),
     log_warning: vi.fn(async () => undefined),
+    is_waiting: vi.fn(async () => false),
     saved_scan: vi.fn(async () => null),
     save_scan: vi.fn(async () => 1_800_000_000),
     saved_data: vi.fn(async () => ({ hashes: 3, lists: 2, bytes: 480_000 })),
@@ -111,6 +112,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   page.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -192,30 +194,61 @@ test("scans every game, groups the results and opens a game", async () => {
   expect(steam.navigate).toHaveBeenCalledWith("/library/app/3");
 });
 
-test("shows the progress, also after the menu was closed, and stops when asked", async () => {
+/** Lets the test decide when the backend is done with a game. */
+function answerByHand() {
+  const answers: ((status: GameStatus) => void)[] = [];
+  backend.calls.identify = vi.fn(() => new Promise((resolve) => answers.push(resolve)));
+  return (status: GameStatus) => act(async () => answers.shift()?.(status));
+}
+
+test("shows the progress, also after the menu was closed", async () => {
   signedInWith({ Alpha: matched("Alpha"), Beta: matched("Beta") });
-  let answer = (_: GameStatus) => {};
-  backend.calls.identify = vi.fn(
-    () =>
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
-  );
+  const answer = answerByHand();
   await open();
   await press("Scan Games");
   expect(page.textContent).toContain("1 of 2");
   expect(button("Sign Out").disabled).toBe(true);
   expect(button("Clear").disabled).toBe(true);
 
+  await answer(matched("Alpha"));
   await act(async () => root.render(null));
   await open();
-  expect(page.textContent).toContain("1 of 2");
+  expect(page.textContent).toContain("2 of 2");
+});
 
+test("stops at once, without waiting for the game that is being checked", async () => {
+  signedInWith({ Alpha: matched("Alpha"), Beta: matched("Beta"), Gamma: matched("Gamma") });
+  const answer = answerByHand();
+  await open();
+  await press("Scan Games");
+  await answer(matched("Alpha"));
   await press("Stop");
-  await act(async () => answer(matched("Alpha")));
-  expect(backend.calls.identify).toHaveBeenCalledOnce();
   expect(page.textContent).toContain("1 of 1 with achievements");
-  expect(page.textContent).toContain("1 game not scanned");
+  expect(page.textContent).toContain("2 games not scanned");
+
+  await answer(matched("Beta"));
+  expect(backend.calls.identify).toHaveBeenCalledTimes(2);
+  expect(page.textContent).toContain("2 games not scanned");
+});
+
+test("says so when it has to wait for RetroAchievements", async () => {
+  vi.useFakeTimers();
+  signedInWith({ Alpha: matched("Alpha") });
+  const answer = answerByHand();
+  await open();
+  await press("Scan Games");
+  const second = () => act(() => vi.advanceTimersByTimeAsync(1_000));
+  await second();
+  expect(page.textContent).not.toContain("Waiting");
+  backend.calls.is_waiting = vi.fn(async () => true);
+  await second();
+  expect(page.textContent).toContain("Waiting for RetroAchievements");
+
+  await answer(matched("Alpha"));
+  expect(page.textContent).not.toContain("Waiting");
+  vi.mocked(backend.calls.is_waiting).mockClear();
+  await second();
+  expect(backend.calls.is_waiting).not.toHaveBeenCalled();
 });
 
 test("stops when RetroAchievements does not answer, and keeps the earlier results", async () => {

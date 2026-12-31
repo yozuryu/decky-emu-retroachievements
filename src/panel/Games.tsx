@@ -9,7 +9,8 @@ import { Button, Note, PROBLEMS, Problem, Section } from "./parts";
 /** Shows which games RetroAchievements knows, and scans them. */
 export function Games({ scan: { games, time, running, problem } }: { scan: Scan }) {
   if (running) {
-    const { done, total, name } = running;
+    const { total, name, waiting } = running;
+    const done = running.games.length;
     return (
       <Section title="Games">
         <div className="emu-ra-scan-head">
@@ -22,7 +23,7 @@ export function Games({ scan: { games, time, running, problem } }: { scan: Scan 
           <div className="emu-ra-done" style={{ width: `${(100 * done) / total}%` }} />
         </div>
         <Note>
-          <div className="emu-ra-scan-name">{name}</div>
+          <div className="emu-ra-scan-name">{waiting ? "Waiting for RetroAchievements" : name}</div>
         </Note>
         <Button onClick={stopScan}>Stop</Button>
       </Section>

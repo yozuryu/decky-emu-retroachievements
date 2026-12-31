@@ -125,6 +125,8 @@ export const signIn = (username: string, key: string) => callSignIn(username, { 
 export const signOut = callable<[], void>("sign_out");
 export const getUsername = callable<[], string | null>("get_username");
 export const identify = callable<[command: string], GameStatus>("identify");
+/** Whether requests to RetroAchievements are held back for now, to stay within its limit. */
+export const isWaiting = callable<[], boolean>("is_waiting");
 /** The outcome for one game of the last scan. "failed" means that something unexpected went wrong. */
 export interface ScannedGame {
   appId: number;

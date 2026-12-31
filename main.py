@@ -58,6 +58,10 @@ class Plugin:
     async def identify(self, command: str) -> dict[str, Any]:
         return await asyncio.to_thread(self._identifier.identify, command)
 
+    async def is_waiting(self) -> bool:
+        """Whether requests to RA are held back for now, which can take up to a minute."""
+        return self._api.is_waiting
+
     async def saved_scan(self) -> Any:
         """The outcome of the last scan as the interface of this version gave it, or None."""
         saved = await asyncio.to_thread(read_json, self._scan)
