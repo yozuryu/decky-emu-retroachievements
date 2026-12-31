@@ -13,30 +13,30 @@
   <a href="#install">Install</a> ·
   <a href="#set-up">Set up</a> ·
   <a href="#supported-games">Supported games</a> ·
-  <a href="#if-something-is-missing">Help</a> ·
-  <a href="#contribute">Contribute</a>
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#contributing">Contributing</a>
 </p>
 
-Steam's page for an emulated game is nearly empty. It has no achievements, no play time, and no friends. This [Decky Loader](https://decky.xyz) plugin fills that page with your data from [RetroAchievements](https://retroachievements.org), in Steam's own style.
+Add an emulated game to Steam and you get a Play button and a mostly blank page. This [Decky Loader](https://decky.xyz) plugin fills it in with your [RetroAchievements](https://retroachievements.org) data, so your old games look like they belong next to the rest of your library.
 
 <p align="center">
   <img src="docs/images/games.webp" width="100%" alt="Four game pages side by side: The Minish Cap, Pokémon Emerald, Golden Sun, and Ring of Fates. Each has its play time, progress, and latest achievement.">
 </p>
 
 > [!NOTE]
-> The plugin is in early development. It recognises cartridge games, and has only been tested on Steam for Mac so far, not on a Steam Deck.
+> Still early days. It only works with cartridge games for now, and I've only tested it on Steam for Mac, not on an actual Steam Deck. If you try it on one, let me know how it goes.
 
 ## Features
 
-### Every set, with your progress
+### Your progress, subsets included
 
-**Your Stuff** has a card for the game and one for each of its subsets. Move along the row to read about each achievement. A golden frame and the word "Hardcore" mark what you unlocked in hardcore mode.
+The base game and every subset get their own card in **Your Stuff**. Scroll through a row to see what each achievement is for. Anything you unlocked in hardcore gets a gold frame and a "Hardcore" tag.
 
 <img src="docs/images/your-stuff.webp" width="100%" alt="The Your Stuff tab of Pokémon Emerald, with cards for the base game and two subsets">
 
-### Steam's own achievements page
+### The real Steam achievements page
 
-**View All Achievements** opens the same page that Steam games have. You can search, sort, show global stats, and compare with anyone you follow on RetroAchievements.
+Hit **View All Achievements** and you land on the same page your Steam games use. Search, sorting, and global stats all work, and you can compare yourself with anyone you follow on RetroAchievements.
 
 <table>
   <tr>
@@ -45,11 +45,11 @@ Steam's page for an emulated game is nearly empty. It has no achievements, no pl
   </tr>
   <tr>
     <td align="center">All sets in one list</td>
-    <td align="center">Compare with a player you follow</td>
+    <td align="center">See who's ahead</td>
   </tr>
 </table>
 
-### All four tabs
+### The other tabs, too
 
 <table>
   <tr>
@@ -57,51 +57,51 @@ Steam's page for an emulated game is nearly empty. It has no achievements, no pl
     <td width="50%"><img src="docs/images/community.webp" alt="The Community tab, with players and comments"></td>
   </tr>
   <tr>
-    <td><b>Activity.</b> What you and the players you follow unlocked, by day.</td>
-    <td><b>Community.</b> Latest masters, high scores, leaderboards, and comments.</td>
+    <td><b>Activity.</b> What you and the people you follow have unlocked, day by day.</td>
+    <td><b>Community.</b> Who mastered it lately, high scores, leaderboards, and comments.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/game-info.webp" alt="The Game Info tab, with box art, release details, and screenshots"></td>
     <td width="50%"><img src="docs/images/menu.webp" alt="The plugin's menu, next to its list of scanned games"></td>
   </tr>
   <tr>
-    <td><b>Game Info.</b> Box art, release details, screenshots, and the usual time to beat and master the game.</td>
-    <td><b>Decky's menu.</b> Scan all your games at once and see which ones have achievements.</td>
+    <td><b>Game Info.</b> Box art, release details, screenshots, and how long it usually takes to beat or master.</td>
+    <td><b>Decky's menu.</b> Scan all your emulated games in one go and see which ones have achievements.</td>
   </tr>
 </table>
 
-Steam's **Last Played** and **Play Time**, next to the Play button, show what RetroAchievements recorded.
+**Last Played** and **Play Time** next to the Play button come from RetroAchievements as well.
 
-The screenshots show real games and real progress. The names, pictures, and comments of other players are made up. The artwork at the top of the game pages comes from [SteamGridDB](https://www.steamgriddb.com), not from this plugin.
+About the screenshots: the games and my progress are real, but I made up the other players and their comments. The art at the top of each page is from [SteamGridDB](https://www.steamgriddb.com). The plugin doesn't add that part.
 
 ## Install
 
-You need Decky Loader 4 and a Steam client from December 2026 or later.
+You'll need Decky Loader 4 and a Steam client from December 2026 or newer.
 
 > [!IMPORTANT]
-> There is no release yet, so the address below does not work. Until then, [build the plugin yourself](CONTRIBUTING.md#set-up).
+> There's no release yet, so the link below won't work. For now you'll have to [build it yourself](CONTRIBUTING.md#set-up).
 
-1. In Decky's settings, turn on developer mode.
-2. In the developer settings, install the plugin from this address:
+1. Turn on developer mode in Decky's settings.
+2. Go to the developer settings and install the plugin from this URL:
 
    ```
    https://github.com/yozuryu/decky-emu-retroachievements/releases/latest/download/Emu-RetroAchievements.zip
    ```
 
-To update, install it again from the same address.
+To update, just install it again from the same URL.
 
-The plugin is built using Claude Code. The Decky store does not accept plugins written mostly with AI, so it is only available here.
+You won't find this one in the Decky store. It's built using Claude Code, and the store doesn't take plugins written mostly with AI.
 
 ## Set up
 
 1. Add your emulated games to Steam as non-Steam games. EmuDeck can do this for you.
-2. On retroachievements.org, open Settings, then Applications, and copy your web API key. It is not your password.
-3. Open the plugin in Decky's menu. Enter your username and the key, and select **Sign In**.
-4. Open the page of an emulated game.
+2. Grab your web API key from retroachievements.org, under Settings > Applications. This isn't your password.
+3. Open the plugin in Decky's menu, enter your username and key, and hit **Sign In**.
+4. Open one of your emulated games. That's it.
 
-You can also select **Scan Games** in the menu to check all your games at once. This is optional, as the plugin checks a game when you open its page.
+Games get checked when you open their page. If you'd rather do them all in one go, use **Scan Games** in the menu.
 
-The plugin keeps your key on your device and sends it only to retroachievements.org. [SECURITY.md](SECURITY.md) has the details.
+Your key stays on your device and only ever goes to retroachievements.org. More on that in [SECURITY.md](SECURITY.md).
 
 ## Supported games
 
@@ -114,42 +114,44 @@ The plugin keeps your key on your device and sends it only to retroachievements.
 | Other handhelds | Neo Geo Pocket, WonderSwan, Watara Supervision, Mega Duck                                                                       |
 | Homebrew        | Arduboy, Uzebox, WASM-4                                                                                                         |
 
-A game may be in a zip. Disc games, arcade games, and 7z files are not supported yet.
+Zipped games are fine. Discs, arcade games, and 7z files don't work yet.
 
-The plugin finds the game file in the launch options, and tells the system from the file's extension or folder. A file that ends in `.bin` or `.rom` must be in a folder named after its system, such as `roms/genesis`. EmuDeck and ES-DE already name their folders this way.
+The plugin looks for the game file in the shortcut's launch options, then works out the system from the file extension or the folder. `.bin` and `.rom` could be anything, so keep those in a folder named after the system, like `roms/genesis`. If you use EmuDeck or ES-DE, your folders are already set up that way.
 
-## If something is missing
+## Troubleshooting
 
-The **Activity** tab says why a game has no data. After a scan, the menu groups your games by result:
+If a game page is empty, check its **Activity** tab first. It'll tell you why. After a scan, the menu also sorts your games into these groups:
 
-| Result              | Meaning                                                                          |
-| ------------------- | -------------------------------------------------------------------------------- |
-| With achievements   | The game page shows your data.                                                   |
-| No achievements yet | RetroAchievements knows the game, but it has no achievements.                    |
-| Unknown version     | RetroAchievements does not know this file. Another version of the game may work. |
-| Could not be read   | The file is missing, damaged, or not supported yet. The list says which.         |
-| Not emulated        | The launch options do not name a game file.                                      |
+| Group               | What it means                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| With achievements   | You're all set.                                                                            |
+| No achievements yet | RetroAchievements knows the game, but nobody has made a set for it yet.                    |
+| Unknown version     | RetroAchievements doesn't recognise this file. A different version of the game might work. |
+| Could not be read   | The file is missing, broken, or not supported yet. The list tells you which.               |
+| Not emulated        | There's no game file in the launch options.                                                |
 
-- **Play time looks too low.** RetroAchievements only counts time in an emulator that is signed in to it.
-- **The list of scanned games is out of date.** Select **Scan Again**.
-- **Everything disappeared after a Steam update.** The update may have changed the page. [Report it](CONTRIBUTING.md#report-a-bug).
+A few other things you might run into:
 
-The plugin's own texts are in English only.
+- **Play time looks too low.** RetroAchievements only counts time played in an emulator that's signed in to it.
+- **The scan list is out of date.** Hit **Scan Again**.
+- **Everything vanished after a Steam update.** Steam probably changed something on the page. [Open an issue](CONTRIBUTING.md#report-a-bug) and I'll take a look.
 
-## Contribute
+The plugin is English only for now.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug, build the plugin, and test a change. More about the plugin:
+## Contributing
 
-- [What it does](docs/SPEC.md)
-- [How it is built](docs/ARCHITECTURE.md)
-- [What is known about Steam's interface, and what an update may break](docs/NOTES.md)
+Found a bug or want to change something? Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you want to dig into the code, these help:
+
+- [What the plugin does](docs/SPEC.md)
+- [How it's put together](docs/ARCHITECTURE.md)
+- [Notes on Steam's UI, and what an update could break](docs/NOTES.md)
 
 ## License
 
 [MIT](LICENSE). The build configuration comes from the Decky plugin template (BSD-3-Clause).
 
-The built plugin contains [@decky/api](https://github.com/SteamDeckHomebrew/loader-api) 1.1, which has the LGPL-2.1 license. The zip has a copy of it in `LICENSE.decky-api`.
+The built plugin includes [@decky/api](https://github.com/SteamDeckHomebrew/loader-api) 1.1, which is LGPL-2.1. There's a copy of that license in the zip as `LICENSE.decky-api`.
 
-The skills in `.claude/skills` come from other projects and keep their own licenses, which are in `.claude/skills-licenses`. `skills-lock.json` names the sources.
+The skills in `.claude/skills` come from other projects and keep their own licenses, found in `.claude/skills-licenses`. Sources are listed in `skills-lock.json`.
 
-Game names, logos, and artwork in the screenshots belong to their owners. This project is not affiliated with Valve, RetroAchievements, or Decky Loader.
+Game names, logos, and artwork in the screenshots belong to their owners. This is a fan project and isn't affiliated with Valve, RetroAchievements, or Decky Loader.
