@@ -96,7 +96,12 @@ let gameClosed: (change: { unAppID: number; bRunning: boolean }) => void;
 let root: Root;
 let page: HTMLElement;
 
-const open = (tab: ReactElement) => act(async () => root.render(tab));
+/** Long enough for the tabs to start loading. */
+const settle = () => vi.advanceTimersByTimeAsync(1000);
+async function open(tab: ReactElement) {
+  await act(async () => root.render(tab));
+  await act(settle);
+}
 const text = () => {
   const copy = page.cloneNode(true) as HTMLElement;
   for (const style of copy.querySelectorAll("style")) style.remove();
@@ -127,6 +132,7 @@ beforeEach(() => {
       },
     },
   });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   accountChanged(); // forgets what earlier tests were told
   backend.identify = async () => matched;
   backend.saved = {};
@@ -224,7 +230,15 @@ test("loads new details when the game closes", async () => {
   await act(async () => gameClosed({ unAppID: 2, bRunning: false }));
   expect(backend.load).toHaveBeenCalledTimes(1);
   await act(async () => gameClosed({ unAppID: 1, bRunning: false }));
+  await act(settle);
   expect(backend.load).toHaveBeenCalledTimes(2);
+});
+
+test("asks for nothing when the player moves on at once", async () => {
+  await act(async () => root.render(<ActivityTab {...shortcut} />));
+  await act(async () => root.render(null));
+  await act(settle);
+  expect(backend.load).not.toHaveBeenCalled();
 });
 
 test("Your Stuff shows progress and opens Steam's page", async () => {
@@ -299,6 +313,7 @@ test("checks again when the player signs in", async () => {
   await open(<ActivityTab {...shortcut} />);
   backend.identify = async () => matched;
   await act(async () => accountChanged());
+  await act(settle);
   expect(text()).toContain("Player achieved");
 });
 
@@ -309,11 +324,11 @@ test("ignores a late answer for the previous game", async () => {
   await open(<ActivityTab {...shortcut} appId={2} />);
   await act(async () => waiting[1](matched));
   await act(async () => waiting[0]({ state: "not-a-rom" }));
+  await act(settle);
   expect(text()).toContain("Player achieved");
 });
 
 test("says so when Steam does not answer", async () => {
-  vi.useFakeTimers();
   answers = false;
   await open(<ActivityTab {...shortcut} />);
   expect(text()).toContain("Checking");

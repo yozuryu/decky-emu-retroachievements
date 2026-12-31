@@ -40,6 +40,7 @@ class Details:
             "community": (HOUR, self._community),
             "times": (24 * HOUR, self._times),
         }
+        self._followed: tuple[Account, float, set[str]] | None = None  # the same for every game
         # One request per part at a time. "friends" asks for "progress" while it waits, never the other way round.
         self._locks = {part: Lock() for part in self._parts}
 
@@ -115,7 +116,7 @@ class Details:
         # RA cannot list the followed players of one game. Nearly everyone who plays it has its most common achievement,
         # so the players who unlocked that one are compared with the followed ones.
         most_common = max(achievements, key=lambda achievement: achievement["rate"])
-        followed = {user["User"] for user in self._api.followed_users(account.key)["Results"]}
+        followed = self._followed_players(account)
         if not followed:
             return {"total": 0, "friends": []}
         unlocks = self._api.unlocks(most_common["id"], account.key)["Unlocks"]
@@ -126,6 +127,15 @@ class Details:
             unlocked = [item for item in _achievement_set(game, None)["achievements"] if item["unlocked"]]
             friends.append({"username": player, "achievements": unlocked})
         return {"total": len(players), "friends": friends}
+
+    def _followed_players(self, account: Account) -> set[str]:
+        if self._followed:
+            owner, fetched, players = self._followed
+            if owner == account and 0 <= time.time() - fetched < 6 * HOUR:
+                return players
+        players = {user["User"] for user in self._api.followed_users(account.key)["Results"]}
+        self._followed = (account, time.time(), players)
+        return players
 
     def _community(self, account: Account, _system_id: int, game_id: int) -> Any:
         comments = self._api.comments(game_id, MOST_COMMENTS, account.key)

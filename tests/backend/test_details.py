@@ -145,6 +145,10 @@ class DetailsTest(FakeRa):
         self.assertEqual(friends["friends"][0]["username"], "Friend")
         self.assertEqual([item["id"] for item in friends["friends"][0]["achievements"]], [11])
 
+        self.answers[PROGRESS, "Player"] = game(4, achievement(41, 9))
+        self.details.load("friends", NES, 4)
+        self.assertEqual(self.requests.count("API_GetUsersIFollow.php"), 1)  # the same for every game
+
     def test_community(self) -> None:
         board = {"ID": 5, "Title": " Speedrun", "Description": "Be fast"}
         self.answers |= {

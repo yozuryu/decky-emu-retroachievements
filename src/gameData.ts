@@ -6,6 +6,9 @@ import { type Details, type GameStatus, identify, loadDetails, type RaGame, save
 import { reportProblem } from "./log";
 import { getLaunchCommand, onGameClosed } from "./steam/shortcut";
 
+/** Flicking past a game should not ask RetroAchievements for anything. */
+const SETTLE_MS = 400;
+
 export type PanelStatus = GameStatus | { state: "checking" | "failed" };
 
 const remembered = new Map<string, unknown>();
@@ -73,19 +76,22 @@ export function useDetails<Part extends keyof Details>(part: Part, appId: number
         () => {}, // only a head start: the call below reports what is wrong
       );
     }
-    loadDetails(part, game)
-      .then((answer) => {
+    const load = async () => {
+      try {
+        const answer = await loadDetails(part, game);
         if (!wanted) return;
         if ("error" in answer) return setOutdated(true);
         loaded = true;
         remember(answer.data);
-      })
-      .catch((error) => {
+      } catch (error) {
         reportProblem(`Could not load the ${part} of a game.`, error);
         if (wanted) setOutdated(true);
-      });
+      }
+    };
+    const timer = window.setTimeout(load, SETTLE_MS);
     return () => {
       wanted = false;
+      window.clearTimeout(timer);
     };
   }, [part, game?.id, accountVersion, timesClosed]);
 

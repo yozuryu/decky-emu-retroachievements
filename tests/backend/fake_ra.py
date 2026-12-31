@@ -20,6 +20,7 @@ class FakeRa(unittest.TestCase):
         self.answers: dict[str, Any] = {}  # by endpoint, or by endpoint and user or game
         self.requests: list[str] = []
         self.user_agent = ""
+        self.headers: dict[str, str] = {}
         test = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -42,6 +43,8 @@ class FakeRa(unittest.TestCase):
                     answer = next((test.answers[key] for key in keys if key in test.answers), None)
                     status = 200 if answer is not None else 422
                 self.send_response(status)
+                for name, value in test.headers.items():
+                    self.send_header(name, value)
                 self.end_headers()
                 self.wfile.write(json.dumps(answer).encode() if answer != "not json" else b"<html>")
 
