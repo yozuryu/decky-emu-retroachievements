@@ -1,3 +1,4 @@
+import { Navigation } from "@decky/ui";
 import { act, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -87,7 +88,7 @@ const details = (): Details => ({
       },
     ],
   },
-  friends: { followed: [], total: 0, friends: [] },
+  friends: { followed: [], played: [], friends: [] },
   community: { comments: [], totalComments: 0, latestMasters: [], highScores: [], leaderboards: [] },
   times: { beat: 3600, master: null },
 });
@@ -194,18 +195,32 @@ test("Activity lists unlocks by day and player, newest first", async () => {
   const all = details();
   all.friends = {
     followed: ["Friend"],
-    total: 1,
+    played: ["Friend"],
     friends: [
       { username: "Friend", sets: [{ id: 7, name: null, achievements: [achievement(3, { unlocked: NOON + 60 })] }] },
     ],
   };
   answerWith(all);
   await open(<ActivityTab {...shortcut} />);
-  expect(text()).toContain("1 player you follow has played this gameFriend1/3");
   expect(text()).toMatch(
     /June 16, 2020Player achieved.*Title 2.*June 15, 2020Friend achieved.*Title 3.*Player achieved.*Title 1/,
   );
   expect(text().match(/June 15, 2020/g)).toHaveLength(1);
+});
+
+test("Activity shows who else played, as pictures that open their profiles", async () => {
+  const all = details();
+  const played = Array.from({ length: 32 }, (_, index) => `Friend${index}`);
+  all.friends = { followed: played, played, friends: [] };
+  answerWith(all);
+  await open(<ActivityTab {...shortcut} />);
+  expect(text()).toContain("FriendsPlayed previously+2Activity");
+  const pictures = page.querySelectorAll(".emu-ra-picture img");
+  expect(pictures).toHaveLength(30);
+  await act(async () => (pictures[1].parentElement as HTMLElement).click());
+  expect(Navigation.NavigateToExternalWeb).toHaveBeenCalledExactlyOnceWith(
+    "https://retroachievements.org/user/Friend1",
+  );
 });
 
 test("shows the last known details first, then newer ones", async () => {
@@ -254,7 +269,7 @@ test("asks for nothing when the player moves on at once", async () => {
 test("Your Stuff shows progress and opens Steam's page", async () => {
   const steamPage = { open: vi.fn(), disconnect() {} };
   const all = details();
-  all.friends = { followed: ["Friend", "Other"], total: 1, friends: [{ username: "Friend", sets: [] }] };
+  all.friends = { followed: ["Friend", "Other"], played: ["Friend"], friends: [{ username: "Friend", sets: [] }] };
   answerWith(all);
   await open(<YourStuffTab {...shortcut} page={steamPage} />);
   expect(text()).toContain("You've unlocked 2/3 (67%)");

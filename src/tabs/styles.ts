@@ -40,7 +40,11 @@ export const styles = `
 
 .emu-ra-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; }
 .emu-ra-column-label { font-size: 12px; line-height: 22px; font-weight: 500; text-transform: uppercase; color: #8b929a; }
-.emu-ra-people { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.emu-ra-heading + .emu-ra-column-label { margin-top: 20px; }
+.emu-ra-pictures { display: flex; padding: 10px; margin-bottom: 8px; }
+.emu-ra-picture { width: 36px; height: 36px; box-sizing: border-box; padding: 3px; }
+.emu-ra-picture .emu-ra-avatar { display: block; width: 30px; height: 30px; }
+.emu-ra-more { font-size: 13px; line-height: 30px; text-align: center; color: #fff; background: #0e141b; }
 .emu-ra-person { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #8a8a8a; }
 .emu-ra-name { color: #b3dfff; font-size: 15px; }
 .emu-ra-list .emu-ra-person { padding: 6px 10px; }

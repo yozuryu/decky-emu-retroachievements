@@ -1,9 +1,12 @@
 // Pieces shared by the tabs, shaped like Steam's.
-import { DialogButton, Focusable } from "@decky/ui";
+import { DialogButton, Focusable, Navigation } from "@decky/ui";
 import type { ComponentProps, ReactNode } from "react";
 import type { Achievement } from "../backend";
 import { isHardcore } from "../hardcore";
 import { styles } from "./styles";
+
+/** Opens a page of RetroAchievements in Steam's browser. */
+export const openSite = (path: string) => Navigation.NavigateToExternalWeb(`https://retroachievements.org/${path}`);
 
 /** Steam's Focusable accepts `focusable`, but @decky/ui does not declare it. For content that can only be read. */
 export const Readable = (props: ComponentProps<typeof Focusable>) => (

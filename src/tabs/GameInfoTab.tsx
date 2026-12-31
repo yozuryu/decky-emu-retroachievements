@@ -1,11 +1,9 @@
-import { Focusable, Navigation } from "@decky/ui";
+import { Focusable } from "@decky/ui";
 import type { ReactNode } from "react";
 import { count, duration, releaseDate } from "../format";
 import { useDetails, useGame } from "../gameData";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Button, Readable, Section, Tab } from "./parts";
-
-const SITE = "https://retroachievements.org";
+import { Button, openSite, Readable, Section, Tab } from "./parts";
 
 /** Takes the place of Steam's "detailed information is unavailable" once there is something better to show. */
 export function GameInfoTab({ appId, children }: ShortcutGame & { children?: ReactNode }) {
@@ -31,7 +29,6 @@ export function GameInfoTab({ appId, children }: ShortcutGame & { children?: Rea
     ...(sets.length > 1 ? [count(sets.length - 1, "Subset")] : []),
     count(players, "Player"),
   ];
-  const visit = (path: string) => () => Navigation.NavigateToExternalWeb(`${SITE}/${path}`);
 
   return (
     <Tab>
@@ -55,8 +52,8 @@ export function GameInfoTab({ appId, children }: ShortcutGame & { children?: Rea
         </div>
       </Readable>
       <Focusable className="emu-ra-buttons" flow-children="row">
-        <Button onClick={visit(`game/${game.id}`)}>RetroAchievements Page</Button>
-        {forumTopic && <Button onClick={visit(`forums/topic/${forumTopic}`)}>Discussions</Button>}
+        <Button onClick={() => openSite(`game/${game.id}`)}>RetroAchievements Page</Button>
+        {forumTopic && <Button onClick={() => openSite(`forums/topic/${forumTopic}`)}>Discussions</Button>}
       </Focusable>
       {screenshots.length > 0 && (
         <Section heading="Screenshots">

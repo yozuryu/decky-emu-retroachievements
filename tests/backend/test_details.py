@@ -116,7 +116,7 @@ class DetailsTest(FakeRa):
         self.answers[PROGRESS, "Player"] = game(GAME)
         self.assertEqual(self.load("progress")["sets"][0]["achievements"], [])
         self.answers["API_GetUsersIFollow.php"] = {"Results": [{"User": "b"}, {"User": "A"}]}
-        self.assertEqual(self.load("friends"), {"followed": ["A", "b"], "total": 0, "friends": []})
+        self.assertEqual(self.load("friends"), {"followed": ["A", "b"], "played": [], "friends": []})
 
     def test_recent_details_are_kept_and_old_ones_are_replaced(self) -> None:
         self.assertIsNone(self.details.saved("progress", GAME))
@@ -159,7 +159,7 @@ class DetailsTest(FakeRa):
             (PROGRESS, "Friend"): game(GAME, achievement(11, 9, "2026-02-01 00:00:00"), achievement(12, 3)),
         }
         friends = self.load("friends")
-        self.assertEqual((friends["followed"], friends["total"]), (["Elsewhere", "Friend"], 1))
+        self.assertEqual((friends["followed"], friends["played"]), (["Elsewhere", "Friend"], ["Friend"]))
         self.assertEqual(friends["friends"][0]["username"], "Friend")
         # The fake answers every set of a player with the same achievements.
         sets = [(one["name"], [item["id"] for item in one["achievements"]]) for one in friends["friends"][0]["sets"]]

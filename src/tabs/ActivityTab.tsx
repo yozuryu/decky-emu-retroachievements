@@ -1,13 +1,14 @@
 import { Focusable } from "@decky/ui";
 import { useState } from "react";
 import type { Achievement, Details } from "../backend";
-import { count, day, number } from "../format";
+import { day, number } from "../format";
 import { type PanelStatus, useDetails, useGameStatus } from "../gameData";
 import type { ShortcutGame } from "../steam/gamePage";
-import { Avatar, Badge, Button, Readable, Section, Tab, Title } from "./parts";
+import { Avatar, Badge, Button, openSite, Readable, Section, Tab, Title } from "./parts";
 
 const ENTRIES_AT_FIRST = 6;
 const UNLOCKS_PER_ENTRY = 9;
+const MOST_PICTURES = 30; // what fits in one row
 
 /** Recent unlocks by the player and the players they follow. Also says so when the game has no data to show. */
 export function ActivityTab({ appId, name }: ShortcutGame) {
@@ -29,36 +30,33 @@ export function ActivityTab({ appId, name }: ShortcutGame) {
 
   return (
     <Tab>
-      {friends && friends.total > 0 && <Friends friends={friends} total={progress.sets[0].achievements.length} />}
+      {friends && friends.played.length > 0 && <Friends played={friends.played} />}
       <Feed entries={feed(progress, friends)} />
       {outdated && <div className="emu-ra-note">RetroAchievements did not answer, so this may not be up to date.</div>}
     </Tab>
   );
 }
 
-const Friends = ({
-  friends: { total, friends },
-  total: achievements,
-}: {
-  friends: Details["friends"];
-  total: number;
-}) => (
-  <div>
-    <div className="emu-ra-column-label">
-      {count(total, "player")} you follow {total === 1 ? "has" : "have"} played this game
-    </div>
-    <Readable className="emu-ra-card emu-ra-body emu-ra-people">
-      {friends.map(({ username, sets: [main] }) => (
-        <div key={username} className="emu-ra-person">
+/** Like Steam's: only pictures, which open the player's profile. */
+const Friends = ({ played }: { played: string[] }) => (
+  <Section heading="Friends">
+    <div className="emu-ra-column-label">Played previously</div>
+    <Focusable className="emu-ra-card emu-ra-pictures" flow-children="row">
+      {played.slice(0, MOST_PICTURES).map((username) => (
+        <Focusable
+          key={username}
+          className="emu-ra-picture"
+          onActivate={() => openSite(`user/${encodeURIComponent(username)}`)}
+          onOKActionDescription="View Profile"
+        >
           <Avatar username={username} />
-          <div>
-            <div className="emu-ra-name">{username}</div>
-            {main.achievements.length}/{achievements}
-          </div>
-        </div>
+        </Focusable>
       ))}
-    </Readable>
-  </div>
+      {played.length > MOST_PICTURES && (
+        <div className="emu-ra-picture emu-ra-more">+{number(played.length - MOST_PICTURES)}</div>
+      )}
+    </Focusable>
+  </Section>
 );
 
 interface Entry {

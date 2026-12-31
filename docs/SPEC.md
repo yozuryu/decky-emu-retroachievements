@@ -57,6 +57,7 @@ Every game ends in exactly one state, and the interface always says which:
 ### Phase 2: fill the tabs (done)
 
 - Activity: unlocks by day, by the player and by up to five followed players who have the game's most common achievement.
+- Above the feed, "Friends" shows pictures of the followed players who have the most common achievement, in the way Steam does. A picture opens the player's RA profile.
 - Your Stuff: progress, unlocked and locked achievements, hardcore unlocks marked, one card per set. "View All Achievements" opens Steam's own achievements page, filled with RA's sets.
 - On that page, "Show Global Stats" shows RA's percentages, and "Compare to friends..." offers everyone the player follows. RA is asked for a followed player's progress only when they are picked. The player too appears with their RA name and picture there.
 - An unlocked achievement shows the percentage of players who unlocked it the same way: in hardcore mode, or in any mode. On Steam's page this follows the player it is about. Locked achievements show the percentage for any mode.

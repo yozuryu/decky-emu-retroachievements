@@ -154,7 +154,7 @@ class Details:
         progress = self.load("progress", system_id, game_id)
         achievements = progress["sets"][0]["achievements"]
         if not achievements or not followed:
-            return {"followed": everyone, "total": 0, "friends": []}
+            return {"followed": everyone, "played": [], "friends": []}
         # RA cannot list the followed players of one game. Nearly everyone who plays it has its most common achievement,
         # so the players who unlocked that one are compared with the followed ones.
         most_common = max(achievements, key=lambda achievement: achievement["rate"])
@@ -164,7 +164,7 @@ class Details:
             {"username": player, "sets": self._unlocked_sets(account, system_id, game_id, player)}
             for player in players[:MOST_FRIENDS]
         ]
-        return {"followed": everyone, "total": len(players), "friends": friends}
+        return {"followed": everyone, "played": players, "friends": friends}
 
     def _followed_players(self, account: Account) -> set[str]:
         if self._followed:

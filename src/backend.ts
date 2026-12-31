@@ -83,8 +83,8 @@ export interface Details {
   friends: {
     /** Everyone the user follows. */
     followed: string[];
-    /** How many of them play the game, as far as is known, and the progress of the first few. */
-    total: number;
+    /** Those of them who have played the game, as far as is known, and the progress of the first few. */
+    played: string[];
     friends: Friend[];
   };
   community: {
