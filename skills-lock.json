@@ -1,0 +1,54 @@
+{
+  "skills": {
+    "gha-security-review": {
+      "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
+      "computedHash": "55217a9dbdeea8e6b0a697452f17c8a061cb3a4a6afb419752e229230b9bae99",
+      "skillPath": "skills/gha-security-review/SKILL.md",
+      "source": "getsentry/skills",
+      "sourceType": "github"
+    },
+    "open-sourcing": {
+      "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "computedHash": "3ac109d34a725a99a52ab9799e74859e56d99d5f4ea0ba5039cc42be7361e629",
+      "skillPath": "plugins/open-sourcing/skills/open-sourcing/SKILL.md",
+      "source": "trailofbits/skills",
+      "sourceType": "github"
+    },
+    "property-based-testing": {
+      "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "computedHash": "1fadba845ba4a8f8916bb58f5b61dda6142780851ffb6a5a5ff82574b7798bfa",
+      "skillPath": "plugins/property-based-testing/skills/property-based-testing/SKILL.md",
+      "source": "trailofbits/skills",
+      "sourceType": "github"
+    },
+    "python-type-safety": {
+      "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "computedHash": "f993e4c721397568ebfa3f40693c768470c10bf5966fc0aa071925eaa3b61918",
+      "skillPath": "plugins/python-development/skills/python-type-safety/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "security-review": {
+      "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
+      "computedHash": "4af8c6b37142b46cbbca40d5f5e6c505699b8785486a7306faf1b79dcce7ff47",
+      "skillPath": "skills/security-review/SKILL.md",
+      "source": "getsentry/skills",
+      "sourceType": "github"
+    },
+    "technical-writing": {
+      "commit": "af458a9b16b38f5777f6961c27cd628910380dfa",
+      "computedHash": "4a8b50628c064dc9cd1c6e7d4e7325c21ffd3572f52775d3a0381fd8a69259f7",
+      "skillPath": "harness/pstack/claude-code/skills/technical-writing/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "af458a9b16b38f5777f6961c27cd628910380dfa",
+      "computedHash": "4bbcb6719a8f0f6f7fb46752e1c360791d7758a837708e300a06fc7d6907938c",
+      "skillPath": "harness/pstack/claude-code/skills/unslop/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

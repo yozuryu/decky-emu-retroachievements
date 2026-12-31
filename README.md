@@ -67,4 +67,6 @@ To release, set the version in `package.json` and push a matching tag, such as `
 
 [MIT](LICENSE). The build configuration comes from the Decky plugin template (BSD-3-Clause).
 
+The skills in `.claude/skills` come from other projects and keep their own licenses, which are in `.claude/skills-licenses`. `skills-lock.json` names the sources.
+
 Not affiliated with Valve, RetroAchievements or Decky Loader.
