@@ -67,6 +67,16 @@ Scan all your emulated games from the Decky menu to see which ones have achievem
 
 <img src="docs/images/menu.webp" width="100%" alt="Four games next to the plugin’s menu, which found achievements for all of them and has switches for missable achievements and story progress">
 
+### Library
+
+Covers show which console a game is for. Pick a folded corner, a spine with the console's name, or just the icon, and where it goes.
+
+<img src="docs/images/library.webp" width="100%" alt="The covers of Pokémon Emerald, Odin Sphere, and The Wind Waker, each with a different console badge, next to the launch screen of Golden Sun">
+
+Emulated games also open with Steam's launch screen, with a bigger logo. It works for your other non-Steam games too.
+
+You can turn off either one in the menu.
+
 > Other players and their comments are made up for these pictures. The big game art comes from [SteamGridDB](https://www.steamgriddb.com), not this plugin.
 
 ## Install
