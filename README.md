@@ -38,7 +38,7 @@ The plugin is built using Claude Code. The Decky store does not accept plugins w
 
 Open the plugin in Decky's menu and enter your RetroAchievements username and web API key. The key is on retroachievements.org under Settings, then Applications. It is not your password.
 
-The key is saved on your device in a file only your user can read. The plugin sends it only to retroachievements.org.
+The key is saved on your device, and the plugin sends it only to retroachievements.org. [SECURITY.md](SECURITY.md) says how it is kept and how to report a problem.
 
 ## Scan games
 
@@ -48,11 +48,14 @@ Results are saved on your device. "Clear" under "Saved data" deletes them. You s
 
 ## Development
 
-Requires Node.js 24, pnpm 9 and Python 3.11 or later.
+Requires Node.js 24, pnpm 9 and Python 3.11 or later. Decky 4 runs the plugin on Python 3.14.
 
 ```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements-dev.txt
 pnpm install
-pnpm run check     # lint, type check and tests
+pnpm run check     # lint, type checks and tests
 pnpm run package   # builds out/Emu-RetroAchievements.zip
 ```
 
