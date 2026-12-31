@@ -10,13 +10,16 @@ RA is the only source. The hero image, logo, and cover in the page's header are 
 
 Not done yet:
 
-- Disc games, arcade games, and 7z files
+- Some kinds of files, listed under [Files it cannot identify](#files-it-cannot-identify)
 - Choosing the RA game by hand when the plugin does not find it
 
 ## Identify the game
 
 - The player signs in with an RA username and web API key in the plugin's Decky menu.
-- The plugin finds the ROM in the shortcut's launch command, also inside a zip, and hashes it by RA's rules.
+- The plugin finds the ROM in the shortcut's launch command and hashes it by RA's rules.
+- A cartridge game can be inside a zip or 7z. The largest ROM in it counts.
+- A disc is recognised by what is on it, whatever its folder is called. An `.m3u` stands for its first disc.
+- An arcade game goes by its file name, as RA does it, and has to be in a folder such as `arcade`, `mame`, or `fbneo`.
 - It looks the hash up in RA's list of games for that system.
 
 ### States
@@ -32,6 +35,14 @@ Every game ends in exactly one state, and the interface always says which:
 | not-a-rom    | The shortcut does not appear to launch a ROM                          |
 | signed-out   | No RA account is configured                                           |
 | unavailable  | RA did not answer and there is no saved list, or RA refused the key   |
+
+### Files it cannot identify
+
+- PlayStation games as `.pbp`, and discs as `.ccd`, `.mds`, `.cdi`, or `.zso`
+- Discs inside a zip or 7z
+- 7z files made with PPMd, a filter, or a password
+- `.chd` files from before 2012, and Jaguar CD games as `.chd`, which lacks what RA's rule needs
+- Systems RA has no achievements for, such as the Wii, 3DS, and Switch
 
 ## Menu
 

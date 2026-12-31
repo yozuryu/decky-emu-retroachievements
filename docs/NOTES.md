@@ -90,8 +90,16 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - RA limits this API but publishes no number and sends none in its answers. Its v2 API documents 60 requests a minute. The plugin sends at most 30 a minute, and stops for a minute, or for as long as RA says, after a 429 or a server error.
 - Opening all four tabs of a game for the first time takes 9 requests for a game without subsets, leaderboards or followed players. Each subset adds one, each of up to five followed players who play the game adds one for every set, and leaderboards add one. Picking another player to compare with takes one for every set. The list of followed players is shared by all games, and so is the list of recently played ones, which is kept for a minute. A tab asks for nothing until it has been open for 0.4 seconds.
 - Details are kept on disk: progress for a minute, community for an hour, followed players for six hours, usual times for a day. Signing out deletes them.
-- The hash rules are written in Python in `py_modules/emu_ra/hashing.py`, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped. They were compared with `rcheevos` on 8,516 generated files for all 34 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
-- Each kind of zip compression raises its own error for damaged data, and several are not an `OSError`. `DAMAGED_ZIP` in `roms.py` lists them. A new Python version may add one, as 3.14 did with Zstandard.
+- The hash rules are written in Python, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped.
+  - Cartridges, in `hashing.py`, were compared with `rcheevos` on 10,016 generated files for all 40 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
+  - Discs, in `disc_hashing.py`, were compared on 360 invented discs for all 12 systems, as `.iso`, `.cue`, `.gdi`, and `.chd` with every kind of compression. For a `.chd` the hash was compared with that of the disc it was made from, because `rcheevos` leaves reading those to the emulator. There was no difference.
+  - One real disc was tried, the free Celeste Classic PSX 1.1. RA knows it, as `.cue` and as `.chd`.
+  - `.cso`, `.ciso`, `.gcz`, `.wia`, and `.rvz` were only tried with files the tests make themselves from the formats' descriptions, not with files from the real tools.
+- `rcheevos` reads the parts of a GameCube game's program from the wrong place on the disc. RA's hashes are made with it, so the plugin does the same.
+- `chdman` uses FLAC for any data that it packs best, not only for music.
+- A 1.8 GB `.chd` takes half a second on an M-series Mac. Only its list of blocks and the hashed files are read.
+- The hash of a `.cue` or `.gdi` is kept until that file changes. Replacing only the `.bin` next to it is not noticed until **Clear** is used.
+- Each kind of compression raises its own error for damaged data, and several are not an `OSError`. `DAMAGED` in `unpack.py` lists them. A new Python version may add one, as 3.14 did with Zstandard.
 - Launch commands are split the way `shlex` does it. The tests compare the two on generated commands.
 - Folder names come from the ROM folders of EmuDeck and ES-DE.
 - RA answers 403 to Python's default user agent and 401 to a wrong key. It asks unofficial clients to send a unique, descriptive user agent, so the plugin sends its name and version.

@@ -53,7 +53,7 @@ Decky's Mac build needs `LIVE_RELOAD=0`. The reason is in [docs/NOTES.md](docs/N
 - Don't copy code from Emuchievements, its forks, or MetaDeck. They're GPL-3.0 and this project is MIT.
 - Anything that relies on Steam's private UI code goes in `src/steam/`. Leave a note in [docs/NOTES.md](docs/NOTES.md) on how you found it.
 - All requests to RA go through `py_modules/emu_ra/ra_api.py`. It keeps us within a sensible number of requests and the API key out of the logs.
-- Never commit game files. The tests make their own.
+- Never commit game files. The tests make their own, or use the invented ones in `tests/backend/files`.
 
 To see how it all fits together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

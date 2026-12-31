@@ -24,7 +24,7 @@ A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](h
 </p>
 
 > [!NOTE]
-> Work in progress. Only cartridge games are supported, and I've only tested it on Steam for Mac, not on a Steam Deck yet.
+> Work in progress. I've only tested it on Steam for Mac, not on a Steam Deck yet.
 
 ## Features
 
@@ -66,8 +66,6 @@ Scan all your emulated games from the Decky menu to see which ones have achievem
 
 <img src="docs/images/menu.webp" width="100%" alt="Four games next to the plugin’s menu, which found achievements for all of them">
 
-> 7th Dragon 2020 is only here as an example of a mastered game. PSP games aren't supported yet.
->
 > Other players and their comments are made up for these pictures. The big game art comes from [SteamGridDB](https://www.steamgriddb.com), not this plugin.
 
 ## Install
@@ -99,18 +97,25 @@ Your key stays on your device and only ever goes to retroachievements.org. More 
 
 ## Supported games
 
-| Maker           | Systems                                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Nintendo        | NES, Famicom Disk System, SNES, Nintendo 64, Virtual Boy, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Pokemon Mini |
-| Sega            | SG-1000, Master System, Mega Drive, 32X, Game Gear                                                                              |
-| Atari           | Atari 2600, Atari 7800, Atari Jaguar, Atari Lynx                                                                                |
-| Other consoles  | PC Engine, ColecoVision, Intellivision, Vectrex, MSX, Magnavox Odyssey 2, Fairchild Channel F, Arcadia 2001                     |
-| Other handhelds | Neo Geo Pocket, WonderSwan, Watara Supervision, Mega Duck                                                                       |
-| Homebrew        | Arduboy, Uzebox, WASM-4                                                                                                         |
+| Maker           | Systems                                                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nintendo        | NES, Famicom Disk System, SNES, Nintendo 64, GameCube, Virtual Boy, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Nintendo DSi, Pokemon Mini                                   |
+| Sony            | PlayStation, PlayStation 2, PSP                                                                                                                                                           |
+| Sega            | SG-1000, Master System, Mega Drive, Sega CD, 32X, Saturn, Dreamcast, Game Gear                                                                                                            |
+| Atari           | Atari 2600, Atari 7800, Atari Jaguar, Jaguar CD, Atari Lynx                                                                                                                               |
+| Other consoles  | PC Engine, PC Engine CD, PC-FX, 3DO, Neo Geo CD, ColecoVision, Intellivision, Vectrex, Magnavox Odyssey 2, Fairchild Channel F, Arcadia 2001, Interton VC 4000, Elektor TV Games Computer |
+| Other handhelds | Neo Geo Pocket, WonderSwan, Watara Supervision, Mega Duck                                                                                                                                 |
+| Computers       | MSX, Amstrad CPC, Apple II, PC-8000/8800                                                                                                                                                  |
+| Arcade          | Anything RetroAchievements lists, including Neo Geo                                                                                                                                       |
+| Homebrew        | Arduboy, Uzebox, WASM-4                                                                                                                                                                   |
 
-Zipped games are fine. Discs, arcade games, and 7z files don't work yet.
+Cartridge games can be zipped, as `.zip` or `.7z`. These disc files work:
 
-The plugin looks for the game file in the shortcut's launch options, then works out the system from the file extension or the folder. `.bin` and `.rom` could be anything, so keep those in a folder named after the system, like `roms/genesis`. If you use EmuDeck or ES-DE, your folders are already set up that way.
+- `.iso`, `.cue` with `.bin`, `.gdi`, `.chd`, and `.m3u`
+- `.cso` and `.pbp` for the PSP. PlayStation games as `.pbp` don't work yet.
+- `.gcm`, `.rvz`, `.gcz`, and `.ciso` for the GameCube
+
+The plugin looks for the game file in the shortcut's launch options, then works out the system from the file extension or the folder. `.bin` and `.rom` could be anything, so keep those in a folder named after the system, like `roms/genesis`. Arcade games go by their file name, so don't rename them, and keep them in a folder like `roms/arcade`. If you use EmuDeck or ES-DE, your folders are already set up that way.
 
 ## Troubleshooting
 
