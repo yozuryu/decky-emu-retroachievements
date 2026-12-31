@@ -247,12 +247,23 @@ test("says when the details may be out of date", async () => {
   expect(text()).toContain("may not be up to date");
 });
 
+test("says the same when the backend fails", async () => {
+  backend.saved = { progress: details().progress };
+  backend.load = async () => {
+    throw new Error("backend is gone");
+  };
+  await open(<ActivityTab {...shortcut} />);
+  expect(text()).toContain("may not be up to date");
+  expect(console.warn).toHaveBeenCalled();
+});
+
 test("loads new details when the game closes", async () => {
   const loads = () => vi.mocked(backend.load).mock.calls.filter(([part]) => part === "progress").length;
   await open(<YourStuffTab {...shortcut} page={null} />);
   expect(loads()).toBe(1);
   await act(async () => gameClosed({ unAppID: 1, bRunning: true }));
   await act(async () => gameClosed({ unAppID: 2, bRunning: false }));
+  await act(settle);
   expect(loads()).toBe(1);
   await act(async () => gameClosed({ unAppID: 1, bRunning: false }));
   await act(settle);

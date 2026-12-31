@@ -230,6 +230,14 @@ test("stops when RetroAchievements does not answer, and keeps the earlier result
   expect(page.textContent).toContain("1 of 1 with achievements");
 });
 
+test("stops at once when the player is not signed in", async () => {
+  signedInWith({ Alpha: { state: "signed-out", file: "a.nds" }, Beta: matched("Beta") });
+  await open();
+  await press("Scan Games");
+  expect(backend.calls.identify).toHaveBeenCalledOnce();
+  expect(backend.calls.save_scan).not.toHaveBeenCalled();
+});
+
 test("goes on when one game cannot be checked", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   signedInWith({ Alpha: matched("Alpha"), Beta: matched("Beta") });

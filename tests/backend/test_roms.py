@@ -9,11 +9,22 @@ from emu_ra.systems import SYSTEMS, candidates
 from hypothesis import given
 from hypothesis import strategies as st
 
+PLAIN = st.text(alphabet="ab/.- \t\n\u3000")
+ESCAPED = st.lists(st.sampled_from(["a", " ", "'", '\\"', "\\\\", "\\a"])).map("".join)
+COMMANDS = st.lists(
+    st.one_of(
+        PLAIN,
+        ESCAPED.map(lambda text: f'"{text}"'),
+        PLAIN.map(lambda text: f"'{text}'"),
+        st.text(alphabet="ab \"'\\", max_size=5),  # its quotes may never be closed
+    )
+).map("".join)
+
 
 class SplitCommandTest(unittest.TestCase):
     """Decky's Python has no `shlex`, but the one that runs the tests does."""
 
-    @given(st.text(alphabet="ab/.- \t\n\u3000\"'\\"))
+    @given(COMMANDS)
     def test_splits_like_a_shell(self, command: str) -> None:
         try:
             expected = shlex.split(command)
@@ -31,19 +42,17 @@ class FindRomTest(unittest.TestCase):
         cases = [
             (
                 '"/home/deck/retroarch.sh" -L /cores/snes9x_libretro.so "/roms/snes/A Game (USA).sfc"',
-                "A Game",
+                "/roms/snes/A Game (USA).sfc",
             ),
-            ('"/usr/bin/flatpak" run org.libretro.RetroArch "/roms/nes/Link\'s Game.nes"', "Link's Game"),
-            ("/usr/bin/emu '/roms/gb/A Game.gb' --fullscreen", "A Game"),
-            (r"/usr/bin/emu /roms/gb/A\ Game.gb", "A Game"),
-            ('/usr/bin/emu --rom="/roms/gba/A Game.gba"', "A Game"),
-            ('A=1 "/usr/bin/emu" --config /etc/first.bin /roms/n64/Second.Z64', "Second"),
+            ('"/usr/bin/flatpak" run org.libretro.RetroArch "/roms/nes/Link\'s Game.nes"', "/roms/nes/Link's Game.nes"),
+            ("/usr/bin/emu '/roms/gb/A Game.gb' --fullscreen", "/roms/gb/A Game.gb"),
+            (r"/usr/bin/emu /roms/gb/A\ Game.gb", "/roms/gb/A Game.gb"),
+            ('/usr/bin/emu --rom="/roms/gba/A Game.gba"', "/roms/gba/A Game.gba"),
+            ('A=1 "/usr/bin/emu" --config /etc/first.bin /roms/n64/Second.Z64', "/roms/n64/Second.Z64"),
         ]
-        for command, name in cases:
+        for command, rom in cases:
             with self.subTest(command):
-                rom = find_rom(command)
-                self.assertIsNotNone(rom)
-                self.assertTrue(rom and rom.name.startswith(name))
+                self.assertEqual(find_rom(command), Path(rom))
 
     def test_ignores_commands_without_a_rom(self) -> None:
         for command in (

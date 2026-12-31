@@ -163,6 +163,18 @@ test("a crashing panel is removed, and is reported even after an earlier problem
   expect(page.innerHTML).toContain("Homebrew");
 });
 
+test("a crashed panel stays off when the page is opened again", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const showPanel = vi.fn(broken.show);
+  remove = addPanels({ ...panels, activity: { ...broken, show: showPanel } }, report);
+  show("activity", shortcut);
+  act(() => root.render(null));
+  showPanel.mockClear();
+  show("activity", shortcut);
+  expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
+  expect(showPanel).not.toHaveBeenCalled();
+});
+
 test("reports a shortcut page on which no known tab appears", () => {
   vi.useFakeTimers();
   remove = addPanels(panels, report);
