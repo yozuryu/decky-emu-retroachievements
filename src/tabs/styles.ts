@@ -7,6 +7,9 @@ export const styles = `
 .emu-ra-heading { font-size: 18px; line-height: 22px; font-weight: 500; color: #fff; margin-bottom: 10px; }
 .emu-ra-card { background: rgba(103, 112, 123, 0.2); }
 .emu-ra-cards { display: flex; flex-direction: column; gap: 8px; }
+/* Steam selects something while a new tab still slides in from the right. If that does not fit on the screen yet, the
+   whole page scrolls to the side and stays there. This makes half of the width count. */
+.emu-ra-card, .emu-ra-info, .emu-ra-board, .emu-ra-screenshots { scroll-margin-right: -50vw; }
 .emu-ra-body { padding: 14px 10px 10px; }
 .emu-ra-text { font-size: 16px; color: #8b929a; overflow-wrap: anywhere; }
 .emu-ra-text svg { width: 20px; height: 20px; margin-right: 10px; vertical-align: -4px; }
@@ -24,7 +27,9 @@ export const styles = `
 .emu-ra-bar { flex: 1; height: 10px; border-radius: 8px; background: #060a0e; overflow: hidden; }
 .emu-ra-bar > div { height: 100%; background: #1a9fff; }
 
-.emu-ra-row { display: flex; overflow-x: scroll; scrollbar-width: none; margin: 4px 0 8px; }
+/* The highlight is 4 pixels larger than what it is around. */
+.emu-ra-row { position: relative; display: flex; overflow-x: scroll; scrollbar-width: none; margin: 0 -4px 4px;
+  padding: 4px; scroll-padding: 0 4px; }
 .emu-ra-row::-webkit-scrollbar { display: none; }
 .emu-ra-badge { display: flex; flex-shrink: 0; margin-right: 8px; padding: 8px 0;
   transition: background-color 0.15s ease-in-out; }

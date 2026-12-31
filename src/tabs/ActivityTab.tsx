@@ -7,7 +7,7 @@ import { shownRate } from "../markers";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
 import { achievementsOpener, type OpenAchievements } from "./openAchievements";
-import { Avatar, Badge, Button, HardcoreLabel, openSite, Readable, Section, Tab } from "./parts";
+import { Avatar, Badge, Button, HardcoreLabel, openSite, Readable, Row, Section, Tab } from "./parts";
 
 const ENTRIES_AT_FIRST = 6;
 const UNLOCKS_PER_ENTRY = 7; // like Steam
@@ -59,7 +59,7 @@ function PostGameSummary({ progress, open }: { progress: Details["progress"]; op
   const action = open ? { onActivate: open, onOKActionDescription: "View Achievements" } : {};
   return (
     <Section heading="Post-Game Summary">
-      <Focusable className="emu-ra-row emu-ra-recent" flow-children="row">
+      <Row className="emu-ra-recent">
         {unlocks.map((achievement, index) => (
           <div
             key={achievement.id}
@@ -73,7 +73,7 @@ function PostGameSummary({ progress, open }: { progress: Details["progress"]; op
             </Unlock>
           </div>
         ))}
-      </Focusable>
+      </Row>
     </Section>
   );
 }
@@ -99,7 +99,7 @@ function Friends({ played, friends }: Details["friends"]) {
           <div className="emu-ra-column-label">
             {recent.length === 1 ? "1 friend has" : `${recent.length} friends have`} played recently
           </div>
-          <Focusable className="emu-ra-row emu-ra-card emu-ra-players" flow-children="row">
+          <Row className="emu-ra-card emu-ra-players">
             {recent.map(({ username, playtime, last }) => (
               <Profile key={username} username={username} className="emu-ra-player">
                 <div>
@@ -110,7 +110,7 @@ function Friends({ played, friends }: Details["friends"]) {
                 </div>
               </Profile>
             ))}
-          </Focusable>
+          </Row>
         </>
       )}
       {others.length > 0 && (
@@ -214,7 +214,7 @@ function UnlockRow({ entry: { username, unlocks }, open }: { entry: Entry; open:
   const more = unlocks.length - shown.length;
   const action = open ? { onActivate: open, onOKActionDescription: "View Achievements" } : {};
   return (
-    <Focusable className="emu-ra-row emu-ra-unlocks" flow-children="row">
+    <Row className="emu-ra-unlocks">
       {shown.map((achievement) => (
         <Unlock key={achievement.id} achievement={achievement} action={action} />
       ))}
@@ -230,7 +230,7 @@ function UnlockRow({ entry: { username, unlocks }, open }: { entry: Entry; open:
           </div>
         </Readable>
       )}
-    </Focusable>
+    </Row>
   );
 }
 

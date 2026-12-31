@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { Achievement } from "../backend";
 import { isHardcore } from "../markers";
 import { useSettings } from "../settings";
+import { HighlightLayer } from "../steam/highlight";
 import { styles } from "./styles";
 
 /** Opens a page of RetroAchievements in Steam's browser. */
@@ -12,6 +13,13 @@ export const openSite = (path: string) => Navigation.NavigateToExternalWeb(`http
 /** Steam's Focusable accepts `focusable`, but @decky/ui does not declare it. For content that can only be read. */
 export const Readable = (props: ComponentProps<typeof Focusable>) => (
   <Focusable {...({ focusable: true } as object)} {...props} />
+);
+
+/** A line that scrolls to the side. */
+export const Row = ({ className, children }: { className?: string; children: ReactNode }) => (
+  <Focusable className={className ? `emu-ra-row ${className}` : "emu-ra-row"} flow-children="row">
+    <HighlightLayer>{children}</HighlightLayer>
+  </Focusable>
 );
 
 export const Tab = ({ children, before = false }: { children: ReactNode; before?: boolean }) => (

@@ -8,7 +8,7 @@ import { useSettings } from "../settings";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
 import { achievementsOpener } from "./openAchievements";
-import { Badge, Button, LoadingTab, Section, Tab, Title } from "./parts";
+import { Badge, Button, LoadingTab, Row, Section, Tab, Title } from "./parts";
 
 type OpenAll = (() => void) | null;
 
@@ -114,7 +114,7 @@ interface BadgeRowProps {
 function BadgeRow({ achievements, first, open }: BadgeRowProps) {
   const [selected, select] = useState(first);
   return (
-    <Focusable className="emu-ra-row" flow-children="row">
+    <Row>
       {achievements.map((achievement) => (
         <Focusable
           key={achievement.id}
@@ -135,7 +135,7 @@ function BadgeRow({ achievements, first, open }: BadgeRowProps) {
           )}
         </Focusable>
       ))}
-    </Focusable>
+    </Row>
   );
 }
 

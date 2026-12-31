@@ -81,6 +81,12 @@ Steam draws "Last Played" and "Play Time" next to the Play button when the page'
 - `API_GetGameInfoAndUserProgress` gives the time, but not the date. The date comes from `API_GetUserRecentlyPlayedGames`, which has the last 50 games. For older ones the date of the latest unlock is used.
 - RA counts only time played with an emulator that is signed in to it. Time in a subset that has its own version of the game is not included.
 
+## Highlight and focus
+
+- Steam draws the highlight of the selected element in the closest layer around it, which is normally the one of the whole tab. In a row that scrolls to the side it followed up to 49 pixels late and was not cut off at the row's edge. `src/steam/highlight.ts` gives each row a layer of its own. The row needs `position: relative`, or the layer does not scroll with it.
+- Decky's `FocusRing` is meant to be this layer, but finds another function in this version of Steam.
+- A new tab slides in from half a screen to the right, and Steam already selects something in it. If that is as wide as the page, the browser scrolls the page to the side, where it stays. `scroll-margin-right: -50vw` on wide elements prevents it.
+
 ## Name in Decky
 
 - Decky's menu shows the `name` in `plugin.json`. Settings, data, and logs are kept by the name of the folder instead (`plugin_directory` in Decky's `sandboxed_plugin.py`).
@@ -149,6 +155,7 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 | The cache's keys or shapes change                                       | Steam's achievements page is empty or fails. The tabs are fine           |
 | Only the keys for friends change                                        | No players to compare with. The rest of the page is fine                 |
 | The page's details move or change                                       | One warning, no "Last Played" and "Play Time"                            |
+| The highlight layer cannot be found                                     | Warning at load, the highlight lags behind in rows                       |
 | The history object moves                                                | The second warning above and the hardcore marks on Steam's page are lost |
 
 ## Known limits

@@ -25,8 +25,19 @@ vi.mock("@decky/api", () => ({
       return method === "load_details" ? backend.load(argument) : undefined;
     },
 }));
+/** Stands in for what Steam draws its highlight in. It is found by what its code mentions. */
+const steamsLayer = vi.hoisted(() => ({ children }: { children?: ReactNode }) => {
+  void { "OnForceMeasureFocusRing:": 0, "disableFocusRing:": 0 };
+  return (
+    <>
+      <hr />
+      {children}
+    </>
+  );
+});
+
 vi.mock("@decky/ui", () => ({
-  findVar: () => undefined,
+  findVar: (matches: (value: unknown) => boolean) => [() => {}, steamsLayer].find(matches),
   Spinner: () => <progress />,
   Focusable: ({ children, onActivate, onGamepadFocus, className }: Record<string, never>) => (
     // biome-ignore lint/a11y: a stand-in
@@ -267,7 +278,9 @@ test("Activity shows seven achievements of a day, and opens the page of the play
   all.progress.sets[0].achievements = [achievement(1, { unlocked: NOON + DAY })];
   answerWith(all);
   await open(<ActivityTab {...shortcut} page={steamPage} />);
-  const rows = [...page.querySelectorAll(".emu-ra-unlocks")].map((row) => [...row.children] as HTMLElement[]);
+  const rows = [...page.querySelectorAll(".emu-ra-unlocks")].map(
+    (row) => [...row.querySelectorAll(":scope > .emu-ra-unlock")] as HTMLElement[],
+  );
   expect(rows.map((row) => row.length)).toEqual([1, 8]);
   expect(rows[1][7].textContent).toBe("+2...and 2 more achievementsView all of Friend's achievements");
 
@@ -491,6 +504,18 @@ test("Your Stuff shows what can be missed and how far the story is, unless the p
   expect(text()).not.toMatch(/missable/i);
   expect(badges()).toEqual([["Locked Achievements", "2", "4", "5"]]);
   await act(() => changeSettings({ missable: true }));
+});
+
+test("each row that scrolls to the side has Steam's highlight inside it", async () => {
+  for (const tab of [
+    <ActivityTab key="activity" {...shortcut} page={null} />,
+    <YourStuffTab key="stuff" {...shortcut} page={null} />,
+  ]) {
+    await open(tab);
+    const rows = [...page.querySelectorAll(".emu-ra-row")];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.querySelectorAll(":scope > hr")).toHaveLength(1);
+  }
 });
 
 test("Your Stuff has a card for each set", async () => {
