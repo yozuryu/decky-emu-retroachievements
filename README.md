@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements. Your old games deserve achievements too.">
+  <img src="docs/images/banner.svg" width="100%" alt="Emu RetroAchievements: RetroAchievements for emulated games on Steam">
 </p>
 
 <p align="center">
@@ -17,32 +17,42 @@
   <a href="#contributing">Contributing</a>
 </p>
 
-Add an emulated game to Steam and you get a Play button and a mostly blank page. This [Decky Loader](https://decky.xyz) plugin fills it in with your [RetroAchievements](https://retroachievements.org) data, so your old games look like they belong next to the rest of your library.
+A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](https://retroachievements.org) progress on the Steam page of your emulated games, laid out the way Steam does it for its own games.
 
 <p align="center">
   <img src="docs/images/games.webp" width="100%" alt="Four game pages side by side: The Minish Cap, Pokémon Emerald, Golden Sun, and Ring of Fates. Each has its play time, progress, and latest achievement.">
 </p>
 
 > [!NOTE]
-> Still early days. It only works with cartridge games for now, and I've only tested it on Steam for Mac, not on an actual Steam Deck. If you try it on one, let me know how it goes.
+> Work in progress. Only cartridge games are supported, and I've only tested it on Steam for Mac, not on a Steam Deck yet.
 
 ## Features
 
-<img src="docs/images/your-stuff.webp" width="100%" alt="Every set counts. The base game, the subsets, that one weird challenge: they all get a card. Shown with three sets for Pokémon Emerald.">
+**Your Stuff** shows your progress in the base game and its subsets. Hardcore unlocks have a gold frame.
 
-<img src="docs/images/achievements.webp" width="100%" alt="Just like a Steam game. It’s the real achievements page, shown here with Pokémon Emerald. Search it, sort it, check the global stats.">
+<img src="docs/images/your-stuff.webp" width="100%" alt="Your Stuff: the base game and a subset of Pokémon Emerald">
 
-<img src="docs/images/compare.webp" width="100%" alt="You versus them: 7 of 66 achievements against 3 of 66 in The Minish Cap. Pick anyone you follow and see who’s ahead.">
+**View All Achievements** opens Steam's own achievements page, with search, sorting, and global stats.
 
-<img src="docs/images/activity.webp" width="100%" alt="Catch up. See what you and your friends unlocked, day by day.">
+<img src="docs/images/achievements.webp" width="100%" alt="All achievements: Steam’s achievements page, filled with three sets for Pokémon Emerald">
 
-<img src="docs/images/community.webp" width="100%" alt="Meet the locals. New masters, top scores, and what people are saying about the game.">
+You can also compare your achievements with anyone you follow on RetroAchievements.
 
-<img src="docs/images/game-info.webp" width="100%" alt="Back of the box. Release details, screenshots, and how long it’ll take you, shown with The Minish Cap.">
+<img src="docs/images/compare.webp" width="100%" alt="You versus them: 7 of 66 achievements against 3 of 66 in The Minish Cap">
 
-<img src="docs/images/menu.webp" width="100%" alt="One scan, every game. The plugin’s menu finds out what has achievements without opening each page.">
+**Activity** lists recent unlocks from you and the people you follow. **Community** has the latest masters, high scores, leaderboards, and comments.
 
-Other players and comments in the pictures are made up. Game art is from [SteamGridDB](https://www.steamgriddb.com) and isn't added by the plugin.
+<img src="docs/images/activity-community.webp" width="100%" alt="Activity and Community: unlocks by day, latest masters, and comments">
+
+**Game Info** has release details, screenshots, and the usual time to beat and master the game.
+
+<img src="docs/images/game-info.webp" width="100%" alt="Game Info: box art, release details, and two screenshots of The Minish Cap">
+
+**Scan Games** in the Decky menu checks all your emulated games at once and lists the ones with achievements.
+
+<img src="docs/images/menu.webp" width="100%" alt="Scan: the plugin’s menu, with four of four games that have achievements">
+
+> Other players and their comments are made up for these pictures. The big game art comes from [SteamGridDB](https://www.steamgriddb.com), not this plugin.
 
 ## Install
 
@@ -65,7 +75,7 @@ To update, just install it again from the same URL.
 1. Add your emulated games to Steam as non-Steam games. EmuDeck can do this for you.
 2. Grab your web API key from retroachievements.org, under Settings > Applications. This isn't your password.
 3. Open the plugin in Decky's menu, enter your username and key, and hit **Sign In**.
-4. Open one of your emulated games. That's it.
+4. Open one of your emulated games.
 
 Games get checked when you open their page. If you'd rather do them all in one go, use **Scan Games** in the menu.
 
@@ -92,7 +102,7 @@ If a game page is empty, check its **Activity** tab first. It'll tell you why. A
 
 | Group               | What it means                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| With achievements   | You're all set.                                                                            |
+| With achievements   | Your progress shows on the game page.                                                      |
 | No achievements yet | RetroAchievements knows the game, but nobody has made a set for it yet.                    |
 | Unknown version     | RetroAchievements doesn't recognise this file. A different version of the game might work. |
 | Could not be read   | The file is missing, broken, or not supported yet. The list tells you which.               |
@@ -100,7 +110,7 @@ If a game page is empty, check its **Activity** tab first. It'll tell you why. A
 
 - **Play time looks too low.** RetroAchievements only counts time played in an emulator that's signed in to it.
 - **The scan list is out of date.** Hit **Scan Again**.
-- **Everything vanished after a Steam update.** Steam probably changed something on the page. [Open an issue](CONTRIBUTING.md#report-a-bug) and I'll take a look.
+- **Everything vanished after a Steam update.** Steam probably changed something on the page. [Open an issue](CONTRIBUTING.md#report-a-bug).
 
 ## Contributing
 
