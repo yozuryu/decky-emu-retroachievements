@@ -8,7 +8,7 @@ name=$(node -p 'JSON.parse(fs.readFileSync("plugin.json", "utf8")).name')
 pnpm run build
 rm -rf out
 mkdir -p "out/$name"
-cp -R dist main.py py_modules plugin.json package.json LICENSE README.md "out/$name/"
+cp -R dist main.py py_modules plugin.json package.json LICENSE LICENSE.third-party README.md "out/$name/"
 # dist/index.js contains this library, whose license has to come with it.
 cp node_modules/@decky/api/LICENSE "out/$name/LICENSE.decky-api"
 find "out/$name" -name __pycache__ -prune -exec rm -r {} +
