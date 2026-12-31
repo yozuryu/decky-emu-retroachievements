@@ -237,6 +237,7 @@ def _achievement_set(game: Any, name: str | None) -> dict[str, Any]:
                 "title": item["Title"],
                 "description": item["Description"],
                 "points": item["Points"],
+                "type": item.get("Type"),
                 "badge": f"{MEDIA_URL}/Badge/{item['BadgeName']}.png",
                 "lockedBadge": f"{MEDIA_URL}/Badge/{item['BadgeName']}_lock.png",
                 "rate": min(100, 100 * item["NumAwarded"] / players),

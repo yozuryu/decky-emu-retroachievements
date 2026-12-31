@@ -3,6 +3,7 @@ import { getUsername } from "../backend";
 import { reportProblem } from "../log";
 import { loadSavedScan, useScan } from "../scan";
 import { AccountCard, SignIn, SignOut } from "./Account";
+import { GamePageSettings } from "./GamePageSettings";
 import { Games } from "./Games";
 import { SavedData } from "./SavedData";
 import { styles } from "./styles";
@@ -33,6 +34,7 @@ export function Panel() {
         <>
           <AccountCard username={username} />
           <Games scan={scan} />
+          <GamePageSettings />
           <SavedData scan={scan} />
           <Version {...version} scanning={scanning} />
           {/* Last, because a controller starts at the first button. */}

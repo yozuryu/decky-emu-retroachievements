@@ -11,7 +11,7 @@ import decky
 from emu_ra.details import Details
 from emu_ra.identify import Identifier
 from emu_ra.ra_api import KeyRejected, RaApi, RaError, UnknownUser
-from emu_ra.storage import Account, AccountFile, GameLists, Hashes, read_json, write_json
+from emu_ra.storage import Account, AccountFile, GameLists, Hashes, SettingsFile, read_json, write_json
 from emu_ra.updates import CheckFailed, Updates
 
 
@@ -24,6 +24,7 @@ class Plugin:
         self._api = RaApi(ssl_context, user_agent)
         self._updates = Updates(decky.DECKY_PLUGIN_NAME, decky.DECKY_PLUGIN_VERSION, ssl_context, user_agent)
         self._account = AccountFile(Path(decky.DECKY_PLUGIN_SETTINGS_DIR) / "account.json")
+        self._settings = SettingsFile(Path(decky.DECKY_PLUGIN_SETTINGS_DIR) / "settings.json")
         self._data = Path(decky.DECKY_PLUGIN_RUNTIME_DIR)
         self._scan = self._data / "scan.json"
         self._lists = GameLists(self._data / "game-lists", self._api)
@@ -55,6 +56,13 @@ class Plugin:
     async def sign_out(self) -> None:
         self._account.delete()
         await asyncio.to_thread(self._details.forget)
+
+    async def get_settings(self) -> dict[str, bool]:
+        """What to show on game pages."""
+        return self._settings.load()
+
+    async def save_settings(self, settings: dict[str, bool]) -> None:
+        self._settings.save(settings)
 
     async def identify(self, command: str) -> dict[str, Any]:
         return await asyncio.to_thread(self._identifier.identify, command)

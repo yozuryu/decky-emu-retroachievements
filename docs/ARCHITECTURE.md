@@ -13,6 +13,7 @@ The plugin has two halves. The interface is TypeScript and runs inside Steam. Th
 | `src/PlayTime.tsx`                               | Gives the times next to the Play button to `src/steam/playBar.ts`  |
 | `src/gameData.ts`                                | Gives the tabs their data                                          |
 | `src/scan.ts`                                    | Scans all games, also while the menu is closed                     |
+| `src/settings.ts`                                | What the player chose to see on game pages                         |
 | `src/updates.ts`                                 | Hands a new version to Decky's installer                           |
 | `src/backend.ts`                                 | Every call to the backend, with the types of the answers           |
 | `main.py`                                        | The backend's side of those calls                                  |
@@ -29,7 +30,7 @@ The plugin has two halves. The interface is TypeScript and runs inside Steam. Th
 | `py_modules/emu_ra/details.py`                   | Asks RA about one game, and turns the answers into the tabs' shape |
 | `py_modules/emu_ra/ra_api.py`                    | Every request to RA, and the limit on them                         |
 | `py_modules/emu_ra/updates.py`                   | Asks GitHub for the latest release                                 |
-| `py_modules/emu_ra/storage.py`                   | The saved account, game lists, and hashes                          |
+| `py_modules/emu_ra/storage.py`                   | The saved account, settings, game lists, and hashes                |
 
 ## What happens when a game page opens
 
@@ -43,7 +44,7 @@ The panel asks again when the game closes, so new unlocks appear.
 
 ## What is saved
 
-The API key is in `account.json`, in Decky's `settings` folder for the plugin. Everything else is in Decky's `data` folder for the plugin.
+The API key is in `account.json`, and what the player chose to see is in `settings.json`. Both are in Decky's `settings` folder for the plugin. Everything else is in Decky's `data` folder for the plugin.
 
 | File                            | Content                            | Used for                                      |
 | ------------------------------- | ---------------------------------- | --------------------------------------------- |
@@ -57,7 +58,7 @@ The API key is in `account.json`, in Decky's `settings` folder for the plugin. E
 
 Older details are still shown until RA gives newer ones. Details from another account or another version of the plugin are never shown.
 
-**Sign Out** deletes the account and the details. **Clear** deletes everything except the account.
+**Sign Out** deletes the account and the details. **Clear** deletes everything except the account and the settings.
 
 ## Requests to RetroAchievements
 

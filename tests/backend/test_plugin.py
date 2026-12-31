@@ -59,6 +59,15 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         await self.plugin.sign_in("player", KEY)
         self.assertEqual(await self.plugin.get_username(), "Player")
 
+    async def test_keeps_the_settings(self) -> None:
+        self.assertEqual(await self.plugin.get_settings(), {"missable": True, "story": True})
+        await self.plugin.save_settings({"missable": False, "story": True, "unknown": True})
+        await self.plugin.sign_out()
+        await self.plugin.clear_saved_data()
+        self.assertEqual(await self.main.Plugin().get_settings(), {"missable": False, "story": True})
+        (self.folder / "settings.json").write_text("[]")
+        self.assertEqual(await self.plugin.get_settings(), {"missable": True, "story": True})
+
     async def test_looks_for_an_update(self) -> None:
         update = {"version": "1.3.0"}
         with patch.object(self.main.Updates, "newer", side_effect=[update, CheckFailed("offline")]):

@@ -86,6 +86,7 @@ class DetailsTest(FakeRa):
 
     def test_progress_has_the_game_and_its_achievements(self) -> None:
         self.games = self.games[:1]
+        self.answers[PROGRESS, "Player"]["Achievements"]["12"]["Type"] = "missable"
         progress = self.load("progress")
         self.assertEqual(progress["screenshots"], ["https://media.retroachievements.org/Images/4.png", None])
         self.assertEqual(progress["released"], 631238400)
@@ -93,6 +94,7 @@ class DetailsTest(FakeRa):
         self.assertIsNone(achievements["name"])
         locked, unlocked = achievements["achievements"]  # in RA's display order
         self.assertEqual((locked["id"], locked["unlocked"], locked["hardcore"]), (12, None, False))
+        self.assertEqual((locked["type"], unlocked["type"]), ("missable", None))
         self.assertEqual((locked["rate"], locked["hardcoreRate"]), (30, 20))
         self.assertEqual((unlocked["id"], unlocked["unlocked"], unlocked["hardcore"]), (11, 1767323045, True))
 

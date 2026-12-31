@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Achievement, Friend } from "../src/backend";
+import { changeSettings } from "../src/settings";
 import { type AchievementsPage, connectAchievementsPage } from "../src/steam/achievementsPage";
 
 const steam = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ const steam = vi.hoisted(() => ({
 }));
 
 vi.mock("@decky/api", () => ({
+  callable: () => async () => undefined,
   routerHook: {
     addGlobalComponent: (name: string, component: ComponentType) => steam.components.set(name, component),
     removeGlobalComponent: (name: string) => steam.components.delete(name),
@@ -50,6 +52,7 @@ const achievement = (id: number, unlocked: number | null, hardcore = false): Ach
   title: `Title ${id}`,
   description: "",
   points: 5,
+  type: null,
   badge: BADGE,
   lockedBadge: BADGE,
   rate: 12.5,
@@ -247,6 +250,27 @@ test("marks what the player on the page unlocked in hardcore", () => {
   expect(styleAt("/library/app/1/achievements/my/individual")).toContain("UserPic/Friend.png");
   for (const path of ["/library/app/2/achievements/my/individual", "/library/app/1", "/library/home"])
     expect(styleAt(path)).toBe("");
+});
+
+test("marks what can be missed, unless the player turned that off", async () => {
+  const missable = { ...achievement(4, null), type: "missable" as const };
+  page?.open(1, { ...content, sets: [{ id: 7, name: null, achievements: [missable, achievement(5, null)] }] });
+  const path = "/library/app/1/achievements/my/individual";
+  const row = (icon: string) => `<div data-tableindex="0"><div><div>
+    <div><img src="${icon}"></div><div><div>Title</div><div>Description</div></div>
+  </div></div></div>`;
+  const schema = cached("schema_v2") as { groups: { achievements: { icon_unachieved: string }[] }[] };
+  document.body.innerHTML = schema.groups[0].achievements.map((item) => row(item.icon_unachieved)).join("");
+  const rule = styleAt(path)
+    .split("\n")
+    .find((line) => line.includes("MISSABLE"));
+  const titles = document.querySelectorAll(rule?.slice(0, rule.indexOf("::after")) ?? "nothing");
+  expect([...titles]).toEqual([document.querySelector("[data-tableindex] div + div > div")]);
+  document.body.innerHTML = "";
+
+  await changeSettings({ missable: false });
+  expect(styleAt(path)).not.toContain("MISSABLE");
+  await changeSettings({ missable: true });
 });
 
 test("shows the user's RetroAchievements profile instead of their Steam profile", () => {

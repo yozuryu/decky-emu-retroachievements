@@ -6,6 +6,7 @@ import type { GameStatus } from "../src/backend";
 import { GamesPage } from "../src/panel/GamesPage";
 import { Panel } from "../src/panel/Panel";
 import { forgetScan } from "../src/scan";
+import { loadSettings } from "../src/settings";
 
 const backend = vi.hoisted(() => ({ calls: {} as Record<string, (...args: unknown[]) => Promise<unknown>> }));
 const steam = vi.hoisted(() => ({
@@ -56,6 +57,11 @@ vi.mock("@decky/ui", () => {
         {children}
       </button>
     ),
+    ToggleField: ({ label, checked, onChange }: ToggleFieldProps) => (
+      <button type="button" aria-pressed={checked} onClick={() => onChange(!checked)}>
+        {label}
+      </button>
+    ),
     // Like Steam's: `type` reaches the input, `bIsPassword` does nothing.
     TextField: ({ type = "text", value, onChange, inlineControls }: TextFieldProps) => (
       <>
@@ -71,6 +77,12 @@ interface TextFieldProps {
   value: string;
   onChange: ChangeEventHandler<HTMLInputElement>;
   inlineControls?: ReactNode;
+}
+
+interface ToggleFieldProps {
+  label: string;
+  checked: boolean;
+  onChange(checked: boolean): void;
 }
 
 const KEY = "secret-key";
@@ -150,6 +162,29 @@ test("signs in, then out, and tells open game pages each time", async () => {
   expect(backend.calls.sign_out).toHaveBeenCalledOnce();
   expect(page.querySelector<HTMLInputElement>("input[type=password]")?.value).toBe("");
   expect(version()).toBe(before + 2);
+});
+
+test("keeps what the player wants to see on game pages", async () => {
+  backend.calls.get_settings = vi.fn(async () => ({ missable: false, story: true }));
+  backend.calls.save_settings = vi.fn(async () => undefined);
+  await open();
+  expect(button("Missable")).toBeUndefined(); // there is nothing to show yet
+  await submit();
+  await act(loadSettings);
+  const shown = () => ["Missable", "Story"].map((name) => button(name).getAttribute("aria-pressed"));
+  expect(shown()).toEqual(["false", "true"]);
+
+  await press("Story");
+  expect(shown()).toEqual(["false", "false"]);
+  expect(backend.calls.save_settings).toHaveBeenLastCalledWith({ missable: false, story: false });
+
+  backend.calls.save_settings = vi.fn(async () => {
+    throw new Error("disk is full");
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await press("Missable");
+  expect(shown()).toEqual(["true", "false"]); // until the plugin loads again
+  expect(backend.calls.log_warning).toHaveBeenCalledOnce();
 });
 
 test("sends the key in a form that does not show when it is printed", async () => {

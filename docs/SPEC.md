@@ -52,6 +52,7 @@ Every game ends in exactly one state, and the interface always says which:
 - A notification says when a scan is done, or why it ended early. There is none if the player stopped it.
 - If the scan has to wait to stay within the limit on requests, the menu says so.
 - Each group opens on a page of its own, as a library can have hundreds of games.
+- "Missable achievements" and "Story progress" turn those marks on game pages off. Both are on at first, as RA has them but Steam does not. Neither "Sign Out" nor "Clear" changes them.
 - The menu shows how much is saved and can clear it.
 - The menu shows the plugin's version, also to a player who is not signed in. When it opens, it looks for a newer release on GitHub, at most once a day. "Check for Updates" looks right away.
 - If there is a newer version, it appears below the current one and "Check for Updates" turns into "Update". A newer version found as the menu opens also gets an "Update" button at the top. Neither can be used during a scan. Decky asks the player, then installs it.
@@ -70,6 +71,13 @@ Every game ends in exactly one state, and the interface always says which:
 
 - An achievement unlocked in hardcore mode has a golden frame and the word "Hardcore", also on Steam's achievements page.
 - It shows the percentage of players who unlocked it in hardcore mode. Every other achievement shows the percentage for any mode.
+
+### Missable achievements and the story
+
+- RA's set makers mark achievements that can be missed, and those needed to beat the game. Not every set has these marks.
+- A missable achievement that is still locked has the word "Missable", also on Steam's achievements page. On Your Stuff, they have a row of their own above the other locked ones.
+- Under the progress bar, Your Stuff shows how many of the achievements for beating the game are done, and how many missable ones are left.
+- The player can turn off each of the two in the menu. Missable achievements are then in the row with the other locked ones.
 
 ### Missing or old data
 

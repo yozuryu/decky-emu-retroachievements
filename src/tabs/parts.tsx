@@ -2,7 +2,8 @@
 import { DialogButton, Focusable, Navigation, Spinner } from "@decky/ui";
 import type { ComponentProps, ReactNode } from "react";
 import type { Achievement } from "../backend";
-import { isHardcore } from "../hardcore";
+import { isHardcore } from "../markers";
+import { useSettings } from "../settings";
 import { styles } from "./styles";
 
 /** Opens a page of RetroAchievements in Steam's browser. */
@@ -63,9 +64,15 @@ export const Badge = ({ achievement }: { achievement: Achievement }) => (
 export const HardcoreLabel = ({ achievement }: { achievement: Achievement }) =>
   isHardcore(achievement) ? <span className="emu-ra-label-hardcore">HARDCORE</span> : null;
 
+const MissableLabel = ({ achievement: { unlocked, type } }: { achievement: Achievement }) =>
+  useSettings().missable && !unlocked && type === "missable" ? (
+    <span className="emu-ra-label-missable">MISSABLE</span>
+  ) : null;
+
 export const Title = ({ achievement, className }: { achievement: Achievement; className: string }) => (
   <div className="emu-ra-title">
     <div className={className}>{achievement.title}</div>
     <HardcoreLabel achievement={achievement} />
+    <MissableLabel achievement={achievement} />
   </div>
 );

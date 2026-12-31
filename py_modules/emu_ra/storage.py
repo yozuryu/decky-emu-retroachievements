@@ -1,4 +1,4 @@
-"""What the plugin keeps on disk: the RA account, RA's lists of games, and the hashes of the player's games."""
+"""What the plugin keeps on disk: the RA account, the settings, RA's lists of games, and the hashes of the ROMs."""
 
 import json
 import os
@@ -13,6 +13,7 @@ from typing import Any
 from .ra_api import KeyRejected, RaApi, RaError
 
 LIST_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
+SETTINGS = {"missable": True, "story": True}  # with what they are at first
 
 
 def read_json(path: Path) -> Any:
@@ -54,6 +55,18 @@ class AccountFile:
 
     def delete(self) -> None:
         self._path.unlink(missing_ok=True)
+
+
+class SettingsFile:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def load(self) -> dict[str, bool]:
+        saved = read_json(self._path)
+        return _settings(saved if isinstance(saved, dict) else {})
+
+    def save(self, settings: dict[str, bool]) -> None:
+        write_json(self._path, _settings(settings))
 
 
 @dataclass(frozen=True)
@@ -171,6 +184,10 @@ class Hashes:
         with self._lock:
             self._files.clear()
             self._path.unlink(missing_ok=True)
+
+
+def _settings(given: dict[str, Any]) -> dict[str, bool]:
+    return {name: bool(given.get(name, first)) for name, first in SETTINGS.items()}
 
 
 def _titles(title: str) -> set[str]:

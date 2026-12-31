@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { accountChanged } from "../src/account";
 import type { Achievement, Details, GameStatus } from "../src/backend";
+import { changeSettings } from "../src/settings";
 import { ActivityTab } from "../src/tabs/ActivityTab";
 import { CommunityTab } from "../src/tabs/CommunityTab";
 import { GameInfoTab } from "../src/tabs/GameInfoTab";
@@ -53,6 +54,7 @@ const achievement = (id: number, more: Partial<Achievement> = {}): Achievement =
   title: `Title ${id}`,
   description: `Description ${id}`,
   points: 10,
+  type: null,
   badge: `https://media/${id}.png`,
   lockedBadge: `https://media/${id}_lock.png`,
   rate: 50,
@@ -392,6 +394,42 @@ test("Your Stuff opens the badge that has focus", async () => {
   expect(text()).toContain("Title 3");
   expect(text()).toContain("50.0% of players have this achievement");
   expect(page.querySelector("button")).toBeNull();
+});
+
+test("Your Stuff shows what can be missed and how far the story is, unless the player turned that off", async () => {
+  const all = details();
+  all.progress.sets[0].achievements = [
+    achievement(1, { type: "progression", unlocked: NOON }),
+    achievement(2, { type: "win_condition" }),
+    achievement(3, { type: "missable", unlocked: NOON }),
+    achievement(4, { type: "missable" }),
+    achievement(5),
+  ];
+  answerWith(all);
+  await open(<YourStuffTab {...shortcut} page={null} />);
+  const badges = () =>
+    [...page.querySelectorAll(".emu-ra-locked")].map((row) => [
+      row.querySelector(".emu-ra-label")?.textContent,
+      ...[...row.querySelectorAll("img")].map((icon) => icon.getAttribute("src")?.match(/\d/)?.[0]),
+    ]);
+  expect(text()).toContain("Story 1/2Missable 1 left");
+  expect(badges()).toEqual([
+    ["Missable Achievements", "4"],
+    ["Locked Achievements", "2", "5"],
+  ]);
+  const missable = page.querySelector(".emu-ra-locked .emu-ra-badge") as HTMLElement;
+  await act(async () => missable.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
+  expect(text()).toContain("Title 4MISSABLE");
+  expect(text().match(/MISSABLE/g)).toHaveLength(1);
+
+  await act(() => changeSettings({ story: false }));
+  expect(text()).not.toContain("Story");
+  expect(text()).toContain("Missable 1 left");
+  await act(() => changeSettings({ story: true, missable: false }));
+  expect(text()).toContain("Story 1/2");
+  expect(text()).not.toMatch(/missable/i);
+  expect(badges()).toEqual([["Locked Achievements", "2", "4", "5"]]);
+  await act(() => changeSettings({ missable: true }));
 });
 
 test("Your Stuff has a card for each set", async () => {

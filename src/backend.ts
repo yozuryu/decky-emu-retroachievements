@@ -26,6 +26,8 @@ export interface Achievement {
   title: string;
   description: string;
   points: number;
+  /** What the makers of the set say about it. A win condition is what beats the game. */
+  type: "progression" | "win_condition" | "missable" | null;
   badge: string;
   lockedBadge: string;
   /** Percentage of the game's players who have it. */
@@ -119,6 +121,14 @@ export interface VersionCheck {
   failed: boolean;
 }
 
+/** What to show on game pages. */
+export interface Settings {
+  /** Which achievements can be missed. */
+  missable: boolean;
+  /** How many of the achievements for beating the game are done. */
+  story: boolean;
+}
+
 export type SignInResult = { username: string } | { error: ServiceProblem | "unknown-user" };
 
 /**
@@ -140,6 +150,8 @@ const callLoadDetails = callable<[part: string, systemId: number, gameId: number
 export const signIn = (username: string, key: string) => callSignIn(username, { toJSON: () => key });
 export const signOut = callable<[], void>("sign_out");
 export const getUsername = callable<[], string | null>("get_username");
+export const getSettings = callable<[], Settings>("get_settings");
+export const saveSettings = callable<[settings: Settings], void>("save_settings");
 export const identify = callable<[command: string], GameStatus>("identify");
 /** Whether requests to RetroAchievements are held back for now, to stay within its limit. */
 export const isWaiting = callable<[], boolean>("is_waiting");

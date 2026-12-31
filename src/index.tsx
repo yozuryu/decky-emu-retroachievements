@@ -5,6 +5,7 @@ import { GAMES_ROUTE, GamesPage } from "./panel/GamesPage";
 import { Panel } from "./panel/Panel";
 import { TrophyIcon } from "./panel/TrophyIcon";
 import { stopScan } from "./scan";
+import { loadSettings } from "./settings";
 import { connectAchievementsPage } from "./steam/achievementsPage";
 import { addPanels, type PanelPlacement } from "./steam/gamePage";
 import { connectPlayBar } from "./steam/playBar";
@@ -14,6 +15,7 @@ import { GameInfoTab } from "./tabs/GameInfoTab";
 import { YourStuffTab } from "./tabs/YourStuffTab";
 
 export default definePlugin(() => {
+  loadSettings();
   const page = connectAchievementsPage(reportProblem);
   const bar = connectPlayBar(reportProblem);
   const withPlayTime = ({ place, show }: PanelPlacement): PanelPlacement => ({

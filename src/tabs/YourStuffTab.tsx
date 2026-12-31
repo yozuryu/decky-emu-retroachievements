@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { Achievement, AchievementSet, Details } from "../backend";
 import { number, percent } from "../format";
 import { useDetails, useGameStatus } from "../gameData";
-import { shownRate } from "../hardcore";
+import { shownRate } from "../markers";
+import { useSettings } from "../settings";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
 import { achievementsOpener } from "./openAchievements";
@@ -47,12 +48,16 @@ export function YourStuffTab({ appId, page }: ShortcutGame & { page: Achievement
 }
 
 function SetCard({ set, heading, open }: { set: AchievementSet; heading: string | null; open: OpenAll }) {
+  const settings = useSettings();
   const total = set.achievements.length;
   const unlocked = set.achievements
     .filter((achievement) => achievement.unlocked)
     .sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
   const locked = set.achievements.filter((achievement) => !achievement.unlocked).sort((a, b) => b.rate - a.rate);
   const share = (100 * unlocked.length) / total;
+  const missable = settings.missable ? locked.filter(({ type }) => type === "missable") : [];
+  const others = locked.filter((achievement) => !missable.includes(achievement));
+  const story = settings.story ? set.achievements.filter(({ type }) => type && type !== "missable") : [];
 
   return (
     <div className="emu-ra-card">
@@ -65,12 +70,32 @@ function SetCard({ set, heading, open }: { set: AchievementSet; heading: string 
           <div style={{ width: `${share}%` }} />
         </div>
       </div>
+      {story.length + missable.length > 0 && (
+        <div className="emu-ra-goals">
+          {story.length > 0 && (
+            <span>
+              Story <b>{`${story.filter((item) => item.unlocked).length}/${story.length}`}</b>
+            </span>
+          )}
+          {missable.length > 0 && (
+            <span>
+              Missable <b>{missable.length} left</b>
+            </span>
+          )}
+        </div>
+      )}
       <div className="emu-ra-body">
         {unlocked.length > 0 && <BadgeRow achievements={unlocked} first={unlocked[0].id} open={open} />}
-        {locked.length > 0 && (
+        {missable.length > 0 && (
+          <div className="emu-ra-locked">
+            <div className="emu-ra-label">Missable Achievements</div>
+            <BadgeRow achievements={missable} first={null} open={open} />
+          </div>
+        )}
+        {others.length > 0 && (
           <div className="emu-ra-locked">
             <div className="emu-ra-label">Locked Achievements</div>
-            <BadgeRow achievements={locked} first={null} open={open} />
+            <BadgeRow achievements={others} first={null} open={open} />
           </div>
         )}
       </div>

@@ -31,7 +31,7 @@ A [Decky Loader](https://decky.xyz) plugin that shows your [RetroAchievements](h
 
 ### Achievements
 
-**Your Stuff** shows your progress in the base game and its subsets. Hardcore unlocks have a gold frame.
+**Your Stuff** shows your progress in the base game and its subsets. Hardcore unlocks have a gold frame. Achievements you can miss are marked too, and you can see how far you are in the story. You can turn off either one in the plugin's menu.
 
 <img src="docs/images/your-stuff.webp" width="100%" alt="The Your Stuff tab of Pokémon Emerald, with cards for the base game and two subsets">
 

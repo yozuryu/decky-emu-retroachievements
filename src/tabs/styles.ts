@@ -1,4 +1,4 @@
-import { hardcoreFrame, hardcoreLabel } from "../hardcore";
+import { hardcoreFrame, hardcoreLabel, missableLabel } from "../markers";
 
 // Sizes and colours measured on the pages of Steam games. See docs/NOTES.md.
 export const styles = `
@@ -42,6 +42,9 @@ export const styles = `
   text-overflow: ellipsis; }
 .emu-ra .emu-ra-hardcore { ${hardcoreFrame} }
 .emu-ra-label-hardcore { ${hardcoreLabel} }
+.emu-ra-label-missable { ${missableLabel} }
+.emu-ra-goals { display: flex; gap: 20px; padding: 10px 10px 0; font-size: 13px; line-height: 16px; color: #8b929a; }
+.emu-ra-goals b { font-weight: 500; color: #dcdedf; }
 
 .emu-ra-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; }
 .emu-ra-column-label { font-size: 12px; line-height: 22px; font-weight: 500; text-transform: uppercase; color: #8b929a; }

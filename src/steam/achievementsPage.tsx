@@ -4,7 +4,8 @@ import { callOriginal, findVar, Navigation, type Patch, replacePatch } from "@de
 import { useEffect, useSyncExternalStore } from "react";
 import type { Achievement, AchievementSet, Friend } from "../backend";
 import { count } from "../format";
-import { hardcoreFrame, hardcoreLabel, isHardcore, shownRate } from "../hardcore";
+import { hardcoreFrame, hardcoreLabel, isHardcore, missableLabel, shownRate } from "../markers";
+import { useSettings } from "../settings";
 import type { ReportProblem } from "./gamePage";
 import { mainWindowHistory } from "./history";
 
@@ -47,6 +48,7 @@ const steamIdOf = (accountId: number) => (76561197960265728n + BigInt(accountId)
 const STEAM_DEFAULT_AVATAR = "fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb";
 const AVATAR = "#emu-ra-player,";
 const HARDCORE = "#emu-ra-hardcore,";
+const MISSABLE = "#emu-ra-missable";
 const ME = "me";
 // To replace a text of Steam's: hides it without leaving room, and shows ours in the same size.
 const HIDDEN_TEXT = "font-size: 0; line-height: 0;";
@@ -54,6 +56,7 @@ const SHOWN_TEXT = "font-size: 13px; line-height: 17px;";
 const FRIENDS_COUNT = 'a[href*="/friendsthatplay/"]';
 /** In a row of the list: what holds the icon and then the texts, of which the first is the title. */
 const ROW = "[data-tableindex] > div > div:first-child";
+const titleOf = (icon: string) => `${ROW} > div:first-child:has(${icon}) + div > div:first-child`;
 
 const has = (value: unknown, ...methods: string[]): boolean =>
   methods.every((method) => typeof (value as Record<string, unknown> | null)?.[method] === "function");
@@ -106,8 +109,8 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     return accountId;
   }
 
-  /** Marks what the player on the page unlocked in hardcore mode, and gives everyone their own picture. */
-  function styleFor(appId: string, player: string, username: string, followed: number): string {
+  /** Marks missable achievements and what the player on the page unlocked in hardcore mode, and shows RA's pictures. */
+  function styleFor(appId: string, player: string, username: string, followed: number, missable: boolean): string {
     const avatars = [...accountIds].map(
       ([name, accountId]) => `img[src*="${AVATAR}${accountId},"] { ${pictureOf(name)} }`,
     );
@@ -119,7 +122,8 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     const icon = `img[src*="${HARDCORE}"][src*=",${player},"]`;
     return [
       `${icon} { ${hardcoreFrame} }`,
-      `${ROW} > div:first-child:has(${icon}) + div > div:first-child::after { content: "HARDCORE"; ${hardcoreLabel} }`,
+      `${titleOf(icon)}::after { content: "HARDCORE"; ${hardcoreLabel} }`,
+      ...(missable ? [`${titleOf(`img[src$="${MISSABLE}"]`)}::after { content: "MISSABLE"; ${missableLabel} }`] : []),
       // Steam calls everyone in the list a friend who plays the game.
       `${FRIENDS_COUNT} { pointer-events: none; }`,
       `${FRIENDS_COUNT}, ${FRIENDS_COUNT} > span { ${HIDDEN_TEXT} }`,
@@ -137,10 +141,11 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
     const path = useSyncExternalStore(watchPath, currentPath);
     const [, appId, friend = ME] = PAGE.exec(path) ?? [];
     const app = filled.get(Number(appId));
+    const { missable } = useSettings();
     useEffect(() => {
       if (app) putPercentages(Number(appId), friend);
     }, [app, appId, friend]);
-    return app ? <style>{styleFor(appId, friend, app.username, app.followed.length)}</style> : null;
+    return app ? <style>{styleFor(appId, friend, app.username, app.followed.length, missable)}</style> : null;
   });
 
   /**
@@ -188,7 +193,7 @@ export function connectAchievementsPage(report: ReportProblem): AchievementsPage
           hidden: false,
           archived: false,
           icon_achieved: `${item.badge}${HARDCORE}${owners.get(item.id)?.join(",") ?? ""},`,
-          icon_unachieved: item.lockedBadge,
+          icon_unachieved: item.lockedBadge + (item.type === "missable" ? MISSABLE : ""),
           groupid: index,
         })),
       })),
