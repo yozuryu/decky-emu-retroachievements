@@ -7,10 +7,13 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 from unittest import IsolatedAsyncioTestCase
+from unittest.mock import patch
 
 from emu_ra import ra_api
 
 from .fake_ra import KEY, FakeRa
+
+TIMES = ("MedianTimeToBeatHardcore", "MedianTimeToBeat", "MedianTimeToMaster", "MedianTimeToComplete")
 
 
 class PluginTest(FakeRa, IsolatedAsyncioTestCase):
@@ -32,9 +35,10 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
             sys.modules[module.__name__] = module
             self.addCleanup(sys.modules.pop, module.__name__)
         sys.modules.pop("main", None)
-        from main import Plugin
+        import main
 
-        self.plugin = Plugin()
+        self.main = main
+        self.plugin = main.Plugin()
 
     async def test_signs_in_and_out(self) -> None:
         self.assertIsNone(await self.plugin.get_username())
@@ -48,6 +52,15 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         await self.plugin.sign_out()
         self.assertIsNone(await self.plugin.get_username())
         self.assertFalse(saved.exists())
+
+    async def test_signs_in_after_a_save_that_was_cut_short(self) -> None:
+        (self.folder / "account.json.tmp").touch()
+        await self.plugin.sign_in("player", KEY)
+        self.assertEqual(await self.plugin.get_username(), "Player")
+
+    async def test_the_interface_can_write_to_the_log(self) -> None:
+        await self.plugin.log_warning("Something is off")
+        self.assertIn("Something is off", self.log.getvalue())
 
     async def test_failed_sign_in_keeps_the_saved_account(self) -> None:
         await self.plugin.sign_in("player", KEY)
@@ -80,12 +93,18 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         games = [{"appId": 1, "name": "Game", "status": {"state": "not-a-rom"}}]
         time = await self.plugin.save_scan(games)
         self.assertEqual(await self.plugin.saved_scan(), {"time": time, "games": games})
+        with patch.object(self.main.decky, "DECKY_PLUGIN_VERSION", "2"):
+            self.assertIsNone(await self.main.Plugin().saved_scan())
+        self.answers["API_GetGameProgression.php"] = dict.fromkeys(TIMES, 60)
+        await self.plugin.load_details("times", 7, 1)
+        self.assertIsNotNone(await self.plugin.saved_details("times", 1))
         saved = await self.plugin.saved_data()
         self.assertEqual((saved["hashes"], saved["lists"]), (1, 1))
         self.assertGreater(saved["bytes"], 0)
 
         await self.plugin.clear_saved_data()
         self.assertIsNone(await self.plugin.saved_scan())
+        self.assertIsNone(await self.plugin.saved_details("times", 1))
         self.assertEqual(await self.plugin.saved_data(), {"hashes": 0, "lists": 0, "bytes": 0})
         self.assertEqual(await self.plugin.get_username(), "Player")
 
@@ -94,12 +113,7 @@ class PluginTest(FakeRa, IsolatedAsyncioTestCase):
         self.assertIn("Could not load times of game 1", self.log.getvalue())
 
         await self.plugin.sign_in("player", KEY)
-        self.answers["API_GetGameProgression.php"] = {
-            "MedianTimeToBeatHardcore": 60,
-            "MedianTimeToBeat": 50,
-            "MedianTimeToMaster": 0,
-            "MedianTimeToComplete": 90,
-        }
+        self.answers["API_GetGameProgression.php"] = dict(zip(TIMES, (60, 50, 0, 90), strict=True))
         times = {"beat": 60, "master": 90}
         self.assertEqual(await self.plugin.load_details("times", 7, 1), {"data": times})
         self.assertEqual(await self.plugin.saved_details("times", 1), times)

@@ -60,7 +60,9 @@ class DetailsTest(FakeRa):
         self.account.save(Account("Player", KEY))
         api = RaApi(None, "Test/1")
         self.folder = folder / "details"
-        self.details = Details(self.folder, self.account, GameLists(folder / "lists", api), api)
+        self.lists = GameLists(folder / "lists", api)
+        self.api = api
+        self.details = self.with_version("1")
         self.games = [
             {"ID": id, "Title": title, "NumAchievements": achievements, "Points": 1, "Hashes": []}
             for id, title, achievements in [
@@ -78,6 +80,9 @@ class DetailsTest(FakeRa):
 
     def load(self, part: str) -> Any:
         return self.details.load(part, NES, GAME)
+
+    def with_version(self, version: str) -> Details:
+        return Details(self.folder, version, self.account, self.lists, self.api)
 
     def test_progress_has_the_game_and_its_achievements(self) -> None:
         self.games = self.games[:1]
@@ -145,6 +150,15 @@ class DetailsTest(FakeRa):
         with self.assertRaises(RaError):
             self.load("progress")
 
+    def test_a_new_version_does_not_use_the_details_of_an_old_one(self) -> None:
+        self.details.load("progress", NES, GAME)
+        self.assertIsNotNone(self.with_version("1").saved("progress", GAME))
+        updated = self.with_version("2")
+        self.assertIsNone(updated.saved("progress", GAME))
+        asked = len(self.requests)
+        updated.load("progress", NES, GAME)
+        self.assertGreater(len(self.requests), asked)
+
     def test_forget_removes_everything(self) -> None:
         self.load("progress")
         self.details.forget()
@@ -169,6 +183,22 @@ class DetailsTest(FakeRa):
         self.details.load("friends", NES, 4)
         self.assertEqual(self.requests.count("API_GetUsersIFollow.php"), 1)  # the same for every game
 
+    def test_the_followed_players_and_played_games_of_another_account_are_not_used(self) -> None:
+        self.answers |= {
+            "API_GetUsersIFollow.php": {"Results": [{"User": "Friend"}]},
+            "API_GetAchievementUnlocks.php": {"Unlocks": []},
+            "API_GetUserRecentlyPlayedGames.php": [{"GameID": GAME, "LastPlayed": "2026-03-01 00:00:00"}],
+            (PROGRESS, "Other"): self.answers[PROGRESS, "Player"],
+        }
+        first = self.load("progress")
+        self.assertEqual(self.load("friends")["followed"], ["Friend"])
+
+        self.account.save(Account("Other", KEY))
+        self.answers["API_GetUsersIFollow.php"] = {"Results": [{"User": "Someone"}]}
+        self.answers["API_GetUserRecentlyPlayedGames.php"][0]["LastPlayed"] = "2026-04-01 00:00:00"
+        self.assertGreater(self.load("progress")["lastPlayed"], first["lastPlayed"])
+        self.assertEqual(self.load("friends")["followed"], ["Someone"])
+
     def test_another_player(self) -> None:
         self.answers[PROGRESS, "Other"] = game(GAME, achievement(11, 9), achievement(12, 3, "2026-02-01 00:00:00"))
         sets = self.details.player(NES, GAME, "Other")
@@ -176,6 +206,12 @@ class DetailsTest(FakeRa):
         self.answers[PROGRESS, "Other"] = {}
         with self.assertRaises(RaError):
             self.details.player(NES, GAME, "Other")
+
+    def test_another_player_needs_an_account(self) -> None:
+        self.account.delete()
+        with self.assertRaises(RaError):
+            self.details.player(NES, GAME, "Other")
+        self.assertEqual(self.requests, [])
 
     def test_community(self) -> None:
         board = {"ID": 5, "Title": " Speedrun", "Description": "Be fast"}

@@ -29,8 +29,9 @@ MOST_COMMENTS = 24
 
 
 class Details:
-    def __init__(self, folder: Path, account: AccountFile, lists: GameLists, api: RaApi) -> None:
+    def __init__(self, folder: Path, version: str, account: AccountFile, lists: GameLists, api: RaApi) -> None:
         self._folder = folder
+        self._version = version  # the interface of a new version may expect other details
         self._account = account
         self._lists = lists
         self._api = api
@@ -65,9 +66,13 @@ class Details:
                 data = fetch(account, system_id, game_id)
             if self._account.load() == account:
                 with suppress(OSError):  # the details can still be shown when they cannot be kept
-                    write_json(
-                        self._path(part, game_id), {"username": account.username, "fetched": time.time(), "data": data}
-                    )
+                    saved = {
+                        "version": self._version,
+                        "username": account.username,
+                        "fetched": time.time(),
+                        "data": data,
+                    }
+                    write_json(self._path(part, game_id), saved)
             return data
 
     def player(self, system_id: int, game_id: int, username: str) -> list[dict[str, Any]]:
@@ -89,8 +94,8 @@ class Details:
     def _read(self, part: str, game_id: int, account: Account) -> Any:
         saved = read_json(self._path(part, game_id))
         try:
-            belongs = saved["username"] == account.username and saved["data"] is not None
-            return {"fetched": float(saved["fetched"]), "data": saved["data"]} if belongs else None
+            usable = saved["version"] == self._version and saved["username"] == account.username
+            return {"fetched": float(saved["fetched"]), "data": saved["data"]} if usable else None
         except (KeyError, TypeError, ValueError):
             return None
 

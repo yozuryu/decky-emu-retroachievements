@@ -28,7 +28,9 @@ class Plugin:
         self._lists = GameLists(self._data / "game-lists", self._api)
         self._hashes = Hashes(self._data / "hashes.json", decky.DECKY_PLUGIN_VERSION)
         self._identifier = Identifier(self._account, self._lists, self._hashes)
-        self._details = Details(self._data / "details", self._account, self._lists, self._api)
+        self._details = Details(
+            self._data / "details", decky.DECKY_PLUGIN_VERSION, self._account, self._lists, self._api
+        )
 
     async def get_username(self) -> str | None:
         account = self._account.load()
@@ -57,13 +59,19 @@ class Plugin:
         return await asyncio.to_thread(self._identifier.identify, command)
 
     async def saved_scan(self) -> Any:
-        """The outcome of the last scan as the interface gave it, or None."""
-        return await asyncio.to_thread(read_json, self._scan)
+        """The outcome of the last scan as the interface of this version gave it, or None."""
+        saved = await asyncio.to_thread(read_json, self._scan)
+        try:
+            usable = saved["version"] == decky.DECKY_PLUGIN_VERSION
+            return {"time": saved["time"], "games": saved["games"]} if usable else None
+        except (KeyError, TypeError):
+            return None
 
     async def save_scan(self, games: list[Any]) -> int:
         """Gives the time that is saved with it."""
         now = int(time.time())
-        await asyncio.to_thread(write_json, self._scan, {"time": now, "games": games})
+        saved = {"version": decky.DECKY_PLUGIN_VERSION, "time": now, "games": games}
+        await asyncio.to_thread(write_json, self._scan, saved)
         return now
 
     async def saved_data(self) -> dict[str, int]:
