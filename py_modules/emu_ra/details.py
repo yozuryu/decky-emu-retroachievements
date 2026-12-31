@@ -40,7 +40,9 @@ class Details:
             "community": (HOUR, self._community),
             "times": (24 * HOUR, self._times),
         }
-        self._followed: tuple[Account, float, set[str]] | None = None  # the same for every game
+        # The same for every game.
+        self._followed: tuple[Account, float, set[str]] | None = None
+        self._recent: tuple[Account, float, dict[int, int]] | None = None
         # One request per part at a time. "friends" asks for "progress" while it waits, never the other way round.
         self._locks = {part: Lock() for part in self._parts}
 
@@ -94,6 +96,7 @@ class Details:
 
     def _progress(self, account: Account, system_id: int, game_id: int) -> Any:
         game = self._api.progress(game_id, account.username, account.key)
+        sets = self._sets(account, system_id, game_id, account.username, game)
         return {
             "username": account.username,
             "boxArt": _image(game["ImageBoxArt"]),
@@ -105,10 +108,30 @@ class Details:
             "releasedPrecision": game["ReleasedAtGranularity"],
             "players": game["NumDistinctPlayers"],
             "playtime": game["UserTotalPlaytime"],
+            "lastPlayed": self._last_played(account, sets),
             "award": game["HighestAwardKind"],
             "forumTopic": game["ForumTopicID"],
-            "sets": self._sets(account, system_id, game_id, account.username, game),
+            "sets": sets,
         }
+
+    def _last_played(self, account: Account, sets: list[dict[str, Any]]) -> int | None:
+        """When the player last played the game or one of its subsets, or else last unlocked something in them."""
+        played: list[int] = []
+        with suppress(RaError), _expected_answers():
+            recent = self._recently_played(account)
+            played = [recent[one["id"]] for one in sets if one["id"] in recent]
+        unlocked = [item["unlocked"] for one in sets for item in one["achievements"] if item["unlocked"]]
+        return max(played or unlocked, default=None)
+
+    def _recently_played(self, account: Account) -> dict[int, int]:
+        if self._recent:
+            owner, fetched, played = self._recent
+            if owner == account and 0 <= time.time() - fetched < MINUTE:
+                return played
+        games = self._api.recently_played(account.username, account.key)
+        played = {game["GameID"]: seconds for game in games if (seconds := _seconds(game["LastPlayed"]))}
+        self._recent = (account, time.time(), played)
+        return played
 
     def _sets(self, account: Account, system_id: int, game_id: int, player: str, game: Any) -> list[dict[str, Any]]:
         """The game's own set, from what RA already said about the player's progress, and its subsets."""

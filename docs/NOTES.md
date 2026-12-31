@@ -65,6 +65,17 @@ The page reads from a TanStack Query cache, found with `findVar` as the object w
 - Friends have no playtime here. With one, Steam also claims how long they played in the last two weeks, which RA does not tell.
 - Compared with the page of a Steam game and a real friend, side by side: the same layout except for the hardcore marks and the missing playtime.
 
+## Last played and play time
+
+Steam draws "Last Played" and "Play Time" next to the Play button when the page's details (`appDetailsStore.GetAppData(appId).details`) have `nPlaytimeForever`, in minutes, and `rtLastTimePlayed`. For a non-Steam game the first is 0. `src/steam/playBar.ts` puts a copy of the details with both values there.
+
+- Steam replaces the details whenever something about the app changes, so the plugin registers for changes and fills them in again.
+- Steam's store gives out copies of what it is given, so the plugin recognises its own details by their values, not by identity.
+- Until Steam has sent the details there are none. Do not write any then: the page needs the rest of them and fails.
+- The library's own entry (`appStore`) also has a play time, which Steam uses to sort games and to group them. The plugin leaves it alone.
+- `API_GetGameInfoAndUserProgress` gives the time, but not the date. The date comes from `API_GetUserRecentlyPlayedGames`, which has the last 50 games. For older ones the date of the latest unlock is used.
+- RA counts only time played with an emulator that is signed in to it. Time in a subset that has its own version of the game is not included.
+
 ## Look of the tabs
 
 Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam game with `getComputedStyle`. Steam's own class names change between builds, so they are not used.
@@ -75,7 +86,7 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 - RA has no call for "followed players who play this game". The plugin takes the game's most common achievement, asks for its latest 500 unlocks, and keeps the players the user follows. In games with many players, followed ones who played long ago are missed.
 - `API_GetUserGameLeaderboards` answers 422 when the game or the player has no entries.
 - RA limits this API but publishes no number and sends none in its answers. Its v2 API documents 60 requests a minute. The plugin sends at most 30 a minute, and stops for a minute, or for as long as RA says, after a 429 or a server error.
-- Opening all four tabs of a game for the first time takes 8 requests for a game without subsets, leaderboards or followed players. Each subset adds one, each of up to five followed players who play the game adds one for every set, and leaderboards add one. Picking another player to compare with takes one for every set. The list of followed players is shared by all games. A tab asks for nothing until it has been open for 0.4 seconds.
+- Opening all four tabs of a game for the first time takes 9 requests for a game without subsets, leaderboards or followed players. Each subset adds one, each of up to five followed players who play the game adds one for every set, and leaderboards add one. Picking another player to compare with takes one for every set. The list of followed players is shared by all games, and so is the list of recently played ones, which is kept for a minute. A tab asks for nothing until it has been open for 0.4 seconds.
 - Details are kept on disk: progress for a minute, community for an hour, followed players for six hours, usual times for a day. Signing out deletes them.
 - The hash rules are written in Python in `py_modules/emu_ra/hashing.py`, following RA's `rcheevos` (commit b40040b), so no compiled library has to be shipped. They were compared with `rcheevos` on 8,516 generated files for all 34 systems. They differed only on files that are cut short, which the plugin calls damaged and `rcheevos` hashes together with leftover memory.
 - Folder names come from the ROM folders of EmuDeck and ES-DE.
@@ -99,6 +110,7 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 | The achievements cache cannot be found                                  | Warning at load, no "View All Achievements" button                       |
 | The cache's keys or shapes change                                       | Steam's achievements page is empty or fails. The tabs are fine           |
 | Only the keys for friends change                                        | No players to compare with. The rest of the page is fine                 |
+| The page's details move or change                                       | One warning, no "Last Played" and "Play Time"                            |
 | The history object moves                                                | The second warning above and the hardcore marks on Steam's page are lost |
 
 ## Known limits

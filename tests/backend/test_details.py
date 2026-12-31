@@ -91,6 +91,22 @@ class DetailsTest(FakeRa):
         self.assertEqual((locked["rate"], locked["hardcoreRate"]), (30, 20))
         self.assertEqual((unlocked["id"], unlocked["unlocked"], unlocked["hardcore"]), (11, 1767323045, True))
 
+    def test_last_played_covers_subsets_and_falls_back_to_the_last_unlock(self) -> None:
+        unlocked = achievement(11, 9, "2026-01-02 03:04:05")
+        del self.answers[PROGRESS, "Player"]
+        self.answers |= {(PROGRESS, str(id)): game(id, unlocked) for id in (GAME, 2, 4, 5, 6)}
+        self.assertEqual(self.load("progress")["lastPlayed"], 1767323045)  # RA did not say
+
+        self.answers["API_GetUserRecentlyPlayedGames.php"] = [
+            {"GameID": GAME, "LastPlayed": "2026-01-03 00:00:00"},
+            {"GameID": 2, "LastPlayed": "2026-01-04 00:00:00"},
+            {"GameID": 4, "LastPlayed": "2026-01-05 00:00:00"},  # another game
+        ]
+        with patch("emu_ra.details.time.time", return_value=time.time() + 120):
+            self.assertEqual(self.load("progress")["lastPlayed"], 1767484800)
+            self.details.load("progress", NES, 4)
+        self.assertEqual(self.requests.count("API_GetUserRecentlyPlayedGames.php"), 2)  # once for both games
+
     def test_progress_includes_subsets_that_have_achievements(self) -> None:
         sets = self.load("progress")["sets"]
         self.assertEqual([item["name"] for item in sets], [None, "Bonus", "Shared"])

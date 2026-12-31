@@ -13,6 +13,8 @@ For a game it recognises, it fills the tabs of the game page:
 
 Achievements unlocked in hardcore mode have a golden frame and the word "Hardcore", and show the percentage of players who unlocked them in hardcore mode too.
 
+Next to the Play button it shows when you last played the game and for how long, as recorded by RetroAchievements.
+
 The plugin's own texts are in English only.
 
 ## Requirements

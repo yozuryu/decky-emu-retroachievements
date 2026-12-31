@@ -86,6 +86,10 @@ class RaApi:
         """A game, its achievements, and which of them a user has."""
         return self._get("API_GetGameInfoAndUserProgress.php", key, g=game_id, u=username, a=1)
 
+    def recently_played(self, username: str, key: str) -> Any:
+        """The last 50 games a user played, the most RA gives at once."""
+        return self._get("API_GetUserRecentlyPlayedGames.php", key, u=username, c=50)
+
     def median_times(self, game_id: int, key: str) -> Any:
         return self._get("API_GetGameProgression.php", key, i=game_id)
 

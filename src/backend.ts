@@ -75,6 +75,7 @@ export interface Details {
     releasedPrecision: "day" | "month" | "year" | null;
     players: number;
     playtime: number | null;
+    lastPlayed: number | null;
     award: "beaten-softcore" | "beaten-hardcore" | "completed" | "mastered" | null;
     forumTopic: number | null;
     sets: AchievementSet[];

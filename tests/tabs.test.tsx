@@ -72,6 +72,7 @@ const details = (): Details => ({
     releasedPrecision: "year",
     players: 1234,
     playtime: 5400,
+    lastPlayed: NOON,
     award: null,
     forumTopic: 9,
     sets: [

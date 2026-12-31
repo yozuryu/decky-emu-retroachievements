@@ -61,6 +61,7 @@ Every game ends in exactly one state, and the interface always says which:
 - On that page, "Show Global Stats" shows RA's percentages, and "Compare to friends..." offers everyone the player follows. RA is asked for a followed player's progress only when they are picked. The player too appears with their RA name and picture there.
 - An unlocked achievement shows the percentage of players who unlocked it the same way: in hardcore mode, or in any mode. On Steam's page this follows the player it is about. Locked achievements show the percentage for any mode.
 - Achievements unlocked in hardcore mode have a golden frame and the word "Hardcore", on that page too, for the player it is about.
+- Next to the Play button, Steam's own "Last Played" and "Play Time" show what RA recorded. If Steam or another plugin knows a later date or a longer time, that is shown. The library's sorting and its lists by play time are not affected.
 - Community: latest masters, high scores, leaderboards with the player's own entry, comments.
 - Game Info: replaces Steam's "detailed information is unavailable" once RA's data is there.
 - Only the Activity tab explains why there is nothing to show. The other tabs stay as Steam made them.

@@ -1,8 +1,10 @@
 import { definePlugin } from "@decky/api";
 import { AccountSettings } from "./AccountSettings";
 import { reportProblem } from "./log";
+import { PlayTime } from "./PlayTime";
 import { connectAchievementsPage } from "./steam/achievementsPage";
-import { addPanels } from "./steam/gamePage";
+import { addPanels, type PanelPlacement } from "./steam/gamePage";
+import { connectPlayBar } from "./steam/playBar";
 import { ActivityTab } from "./tabs/ActivityTab";
 import { CommunityTab } from "./tabs/CommunityTab";
 import { GameInfoTab } from "./tabs/GameInfoTab";
@@ -10,12 +12,24 @@ import { YourStuffTab } from "./tabs/YourStuffTab";
 
 export default definePlugin(() => {
   const page = connectAchievementsPage(reportProblem);
+  const bar = connectPlayBar(reportProblem);
+  const withPlayTime = ({ place, show }: PanelPlacement): PanelPlacement => ({
+    place,
+    show: (game, steamContent) => (
+      <PlayTime appId={game.appId} bar={bar}>
+        {show(game, steamContent)}
+      </PlayTime>
+    ),
+  });
   const removePanels = addPanels(
     {
-      activity: { place: "after", show: (game) => <ActivityTab {...game} /> },
-      achievements: { place: "before", show: (game) => <YourStuffTab {...game} page={page} /> },
-      friends: { place: "after", show: (game) => <CommunityTab {...game} /> },
-      info: { place: "instead", show: (game, steamContent) => <GameInfoTab {...game}>{steamContent}</GameInfoTab> },
+      activity: withPlayTime({ place: "after", show: (game) => <ActivityTab {...game} /> }),
+      achievements: withPlayTime({ place: "before", show: (game) => <YourStuffTab {...game} page={page} /> }),
+      friends: withPlayTime({ place: "after", show: (game) => <CommunityTab {...game} /> }),
+      info: withPlayTime({
+        place: "instead",
+        show: (game, steamContent) => <GameInfoTab {...game}>{steamContent}</GameInfoTab>,
+      }),
     },
     reportProblem,
   );
@@ -27,6 +41,7 @@ export default definePlugin(() => {
     content: <AccountSettings />,
     onDismount() {
       removePanels();
+      bar.disconnect();
       page?.disconnect();
     },
   };
