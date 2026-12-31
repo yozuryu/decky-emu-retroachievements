@@ -11,13 +11,14 @@ const GROUPS: { id: string; label: string; color: string; states: State[] }[] = 
   { id: "not-emulated", label: "Not emulated", color: "#5b626b", states: ["not-a-rom"] },
 ];
 
+/** The games by outcome, with the empty groups. */
+export const groupByOutcome = (games: ScannedGame[]) =>
+  GROUPS.map((group) => ({ ...group, games: games.filter(({ status }) => group.states.includes(status.state)) }));
+
 /** The scanned games that are still in the library, by outcome. Empty groups are left out. */
 export function groupGames(games: ScannedGame[]) {
   const library = new Set(listShortcuts().map(({ appId }) => appId));
   const known = games.filter(({ appId }) => library.has(appId));
-  const groups = GROUPS.map((group) => ({
-    ...group,
-    games: known.filter(({ status }) => group.states.includes(status.state)),
-  })).filter((group) => group.games.length > 0);
+  const groups = groupByOutcome(known).filter((group) => group.games.length > 0);
   return { groups, known: known.length, unscanned: library.size - known.length };
 }

@@ -201,19 +201,20 @@ function answerByHand() {
   return (status: GameStatus) => act(async () => answers.shift()?.(status));
 }
 
-test("shows the progress, also after the menu was closed", async () => {
+test("fills in the results during a scan, also after the menu was closed", async () => {
   signedInWith({ Alpha: matched("Alpha"), Beta: matched("Beta") });
   const answer = answerByHand();
   await open();
   await press("Scan Games");
-  expect(page.textContent).toContain("1 of 2");
+  expect(page.textContent).toContain("0 of 2 scannedAlpha");
   expect(button("Sign Out").disabled).toBe(true);
   expect(button("Clear").disabled).toBe(true);
 
   await answer(matched("Alpha"));
   await act(async () => root.render(null));
   await open();
-  expect(page.textContent).toContain("2 of 2");
+  expect(page.textContent).toContain("1 of 2 scannedBeta");
+  expect(page.textContent).toContain("With achievements1No achievements yet0");
 });
 
 test("stops at once, without waiting for the game that is being checked", async () => {
@@ -222,9 +223,11 @@ test("stops at once, without waiting for the game that is being checked", async 
   await open();
   await press("Scan Games");
   await answer(matched("Alpha"));
+  const stop = button("Stop");
   await press("Stop");
   expect(page.textContent).toContain("1 of 1 with achievements");
   expect(page.textContent).toContain("2 games not scanned");
+  expect(button("Scan Again")).toBe(stop); // or a controller would lose its place
 
   await answer(matched("Beta"));
   expect(backend.calls.identify).toHaveBeenCalledTimes(2);

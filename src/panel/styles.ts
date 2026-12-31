@@ -15,8 +15,7 @@ export const styles = `
 .emu-ra-account svg { flex-shrink: 0; width: 32px; height: 32px; margin: 6px; color: #e5b143; }
 
 .emu-ra-scan-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; background: #060a0e; overflow: hidden; }
-.emu-ra-scan-bar > div { min-width: 4px; }
-.emu-ra-scan-bar .emu-ra-done { min-width: 0; background: #1a9fff; transition: width 0.2s; }
+.emu-ra-scan-bar > div { flex: 0 1 0; min-width: 4px; transition: flex-grow 0.2s; }
 .emu-ra-scan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px;
   color: #dcdedf; }
 .emu-ra-scan-head b { font-size: 22px; line-height: 26px; color: #fff; }
@@ -25,6 +24,8 @@ export const styles = `
 .emu-ra-group { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(103, 112, 123, 0.2);
   font-size: 13px; line-height: 18px; color: #dcdedf; }
 .emu-ra-group > :nth-child(2) { flex: 1; }
+.emu-ra-group > * { transition: opacity 0.2s; }
+.emu-ra-none > * { opacity: 0.4; }
 .emu-ra-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .emu-ra-arrow { width: 6px; height: 6px; border: solid #8b929a; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
 .emu-ra-group.gpfocus, .emu-ra-scanned.gpfocus { background: #3d4450; }
