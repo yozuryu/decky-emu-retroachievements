@@ -33,13 +33,17 @@ const install = (update: Update) => {
   installUpdate(update).catch((error) => reportProblem("Could not start the update.", error));
 };
 
+const NewVersion = ({ update }: { update: Update }) => (
+  <div className="emu-ra-update">
+    <span>Update available</span>
+    <span>{update.version}</span>
+  </div>
+);
+
 /** Stands at the top of the menu when there turns out to be a new version as it opens. */
 export const UpdateCard = ({ update, disabled }: { update: Update; disabled: boolean }) => (
   <Section>
-    <div className="emu-ra-update">
-      <span>Update available</span>
-      <span>{update.version}</span>
-    </div>
+    <NewVersion update={update} />
     <Button disabled={disabled} onClick={() => install(update)}>
       Update
     </Button>
@@ -55,9 +59,10 @@ export function Version({ version, busy, check, scanning }: VersionProps) {
   return (
     <Section title="Version">
       <div className="emu-ra-saved">
-        <span>{failed ? "Could not check for updates" : update ? "Update available" : "Up to date"}</span>
-        <span>{update ? `${current} → ${update.version}` : current}</span>
+        <span>{failed ? "Could not check for updates" : update ? "Current version" : "Up to date"}</span>
+        <span>{current}</span>
       </div>
+      {update && <NewVersion update={update} />}
       <Button disabled={busy || (update !== null && scanning)} onClick={update ? () => install(update) : check}>
         {busy ? "Checking..." : update ? "Update" : "Check for Updates"}
       </Button>

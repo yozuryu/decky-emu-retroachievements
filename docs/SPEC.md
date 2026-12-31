@@ -54,11 +54,11 @@ Every game ends in exactly one state, and the interface always says which:
 - Each group opens on a page of its own, as a library can have hundreds of games.
 - The menu shows how much is saved and can clear it.
 - The menu shows the plugin's version, also to a player who is not signed in. When it opens, it looks for a newer release on GitHub, at most once a day. "Check for Updates" looks right away.
-- "Check for Updates" turns into "Update" if there is a newer version. A newer version found as the menu opens also gets an "Update" button at the top. Neither can be used during a scan. Decky asks the player, then installs it.
+- If there is a newer version, it appears below the current one and "Check for Updates" turns into "Update". A newer version found as the menu opens also gets an "Update" button at the top. Neither can be used during a scan. Decky asks the player, then installs it.
 
 ## Game page
 
-- **Activity** shows unlocks by day, by the player and by up to five followed players who have the game's most common achievement.
+- **Activity** shows unlocks by day, by the player and by up to five followed players who have the game's most common achievement. A day's unlocks are one row that scrolls to the side. After seven, the row ends with how many more there are. Each one opens the achievements page of the player who has it.
 - Above the feed, "Friends" shows pictures of all followed players who have that achievement. A picture opens the player's RA profile.
 - **Your Stuff** shows progress and achievements, with one card for each set. "View All Achievements" opens Steam's own achievements page, filled with RA's sets.
 - On that page, "Show Global Stats" shows RA's percentages, and "Compare to friends..." offers everyone the player follows. The player appears with their RA name and picture.

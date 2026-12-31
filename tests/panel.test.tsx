@@ -379,7 +379,7 @@ test("lets Decky install a new version", async () => {
   const check = button("Check for Updates");
   await press("Check for Updates");
   expect(backend.calls.check_for_update).toHaveBeenLastCalledWith(true);
-  expect(page.textContent).toContain("Update available1.2.3 → 1.3.0");
+  expect(page.textContent).toContain("Current version1.2.3Update available1.3.0Update");
   expect(page.textContent?.match(/Update available/g)).toHaveLength(1);
   expect(button("Update")).toBe(check); // the player finds it where they asked
   await press("Update");
