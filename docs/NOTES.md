@@ -91,6 +91,7 @@ Steam draws "Last Played" and "Play Time" next to the Play button when the page'
 Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam game with `getComputedStyle`. Steam's own class names change between builds, so they are not used.
 
 - An activity row holds seven achievements, then a tile with how many more there are. Steam's code calls this `maxshown:7`.
+- Steam's own "Post-Game Summary" covers the last three days (`r4n` in its code) and leaves out non-Steam games. Its data is in `appSpotlightStore`, whose `BSimulateSummaryFakeAchievement(appId)` shows it for a Steam game without unlocking anything. Steam's also has screenshots and clips, which ours leaves out. Only the desktop version has a close button.
 - Steam writes dates on a game's page in the player's language alone (`LocalizeRtime32ToShorterDate`), so a player in Indonesia who uses English sees "December 29". Its achievements page adds the country, and writes "16 Sept 2025".
 
 ## RetroAchievements

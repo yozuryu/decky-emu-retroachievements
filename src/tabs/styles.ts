@@ -80,6 +80,16 @@ export const styles = `
 .emu-ra-unlock-more span { position: absolute; inset: 0; font-size: 15px; line-height: 64px; letter-spacing: 1px;
   text-align: center; color: #fff; text-shadow: 1px 1px 1px #000; }
 
+.emu-ra-row.emu-ra-recent { gap: 22px; margin: 0; padding: 10px 12px 15px; scroll-padding: 0 12px; border-radius: 3px;
+  background: rgba(103, 112, 123, 0.2); }
+.emu-ra-recent > div { flex-shrink: 0; }
+.emu-ra-recent-next { position: relative; margin-left: 76px; }
+.emu-ra-recent-next::before { content: ""; position: absolute; top: 24px; bottom: 6px; left: -50px; width: 2px;
+  background: rgba(132, 154, 182, 0.6); }
+.emu-ra-recent-day { height: 24px; font-size: 14px; color: #cacbcd; }
+.emu-ra-recent .emu-ra-unlock { box-sizing: border-box; max-width: 336px; }
+.emu-ra-recent-rate { font-size: 13px; color: #717070; white-space: nowrap; }
+
 .emu-ra-comments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .emu-ra-comment { display: flex; flex-direction: column; background: #23262e;
   box-shadow: rgba(0, 0, 0, 0.25) 0 2px 10px; }

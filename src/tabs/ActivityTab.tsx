@@ -1,8 +1,9 @@
 import { Focusable, Spinner } from "@decky/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Achievement, Details } from "../backend";
-import { count, day, number } from "../format";
+import { count, day, number, percent } from "../format";
 import { type PanelStatus, useDetails, useGameStatus } from "../gameData";
+import { shownRate } from "../markers";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
 import { achievementsOpener, type OpenAchievements } from "./openAchievements";
@@ -10,6 +11,7 @@ import { Avatar, Badge, Button, HardcoreLabel, openSite, Readable, Section, Tab 
 
 const ENTRIES_AT_FIRST = 6;
 const UNLOCKS_PER_ENTRY = 7; // like Steam
+const SUMMARY_DAYS = 3; // like Steam
 const MOST_PICTURES = 30; // what fits in one row
 
 /** Recent unlocks by the player and the players they follow. Also says so when the game has no data to show. */
@@ -32,16 +34,46 @@ export function ActivityTab({ appId, name, page }: ShortcutGame & { page: Achiev
     );
   }
 
+  const open = achievementsOpener(page, appId, status, progress, friends);
   return (
     <Tab>
+      <PostGameSummary progress={progress} open={open && (() => open())} />
       {friends && friends.played.length > 0 && <Friends played={friends.played} />}
-      <Feed
-        entries={feed(progress, friends)}
-        me={progress.username}
-        open={achievementsOpener(page, appId, status, progress, friends)}
-      />
+      <Feed entries={feed(progress, friends)} me={progress.username} open={open} />
       {outdated && <div className="emu-ra-note">RetroAchievements did not answer, so this may not be up to date.</div>}
     </Tab>
+  );
+}
+
+/** What the player unlocked lately, newest first. Steam has the same for its own games. */
+function PostGameSummary({ progress, open }: { progress: Details["progress"]; open: (() => void) | null }) {
+  const since = Date.now() / 1000 - SUMMARY_DAYS * 24 * 60 * 60;
+  const unlocks = progress.sets
+    .flatMap((set) => set.achievements)
+    .filter(({ unlocked }) => Number(unlocked) > since)
+    .sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
+  if (!unlocks.length) return null;
+
+  const days = unlocks.map(({ unlocked }) => day(Number(unlocked)));
+  const action = open ? { onActivate: open, onOKActionDescription: "View Achievements" } : {};
+  return (
+    <Section heading="Post-Game Summary">
+      <Focusable className="emu-ra-row emu-ra-recent" flow-children="row">
+        {unlocks.map((achievement, index) => (
+          <div
+            key={achievement.id}
+            className={index > 0 && days[index] !== days[index - 1] ? "emu-ra-recent-next" : undefined}
+          >
+            <div className="emu-ra-recent-day">{days[index] !== days[index - 1] && days[index]}</div>
+            <Unlock achievement={achievement} action={action}>
+              <div className="emu-ra-recent-rate">
+                {percent(shownRate(achievement), 1)} of players have this achievement
+              </div>
+            </Unlock>
+          </div>
+        ))}
+      </Focusable>
+    </Section>
   );
 }
 
@@ -114,6 +146,25 @@ function Feed({ entries, me, open }: FeedProps) {
   );
 }
 
+interface UnlockProps {
+  achievement: Achievement;
+  action: { onActivate?(): void; onOKActionDescription?: string };
+  children?: ReactNode;
+}
+
+const Unlock = ({ achievement, action, children }: UnlockProps) => (
+  <Readable className="emu-ra-unlock" {...action}>
+    <Badge achievement={achievement} />
+    <div>
+      <div className="emu-ra-unlock-title">
+        {achievement.title} <HardcoreLabel achievement={achievement} />
+      </div>
+      <div className="emu-ra-unlock-description">{achievement.description}</div>
+      {children}
+    </div>
+  </Readable>
+);
+
 /** One line that scrolls to the side, as in Steam's feed. */
 function UnlockRow({ entry: { username, unlocks }, open }: { entry: Entry; open: (() => void) | null }) {
   const shown = unlocks.slice(0, UNLOCKS_PER_ENTRY);
@@ -123,15 +174,7 @@ function UnlockRow({ entry: { username, unlocks }, open }: { entry: Entry; open:
   return (
     <Focusable className="emu-ra-row emu-ra-unlocks" flow-children="row">
       {shown.map((achievement) => (
-        <Readable key={achievement.id} className="emu-ra-unlock" {...action}>
-          <Badge achievement={achievement} />
-          <div>
-            <div className="emu-ra-unlock-title">
-              {achievement.title} <HardcoreLabel achievement={achievement} />
-            </div>
-            <div className="emu-ra-unlock-description">{achievement.description}</div>
-          </div>
-        </Readable>
+        <Unlock key={achievement.id} achievement={achievement} action={action} />
       ))}
       {next && (
         <Readable className="emu-ra-unlock" {...action}>

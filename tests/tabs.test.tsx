@@ -224,6 +224,33 @@ test("Activity lists unlocks by day and player, newest first", async () => {
   expect(text().match(/Jun 15, 2020/g)).toHaveLength(1);
 });
 
+test("Activity sums up what the player unlocked in the last three days", async () => {
+  const steamPage = { open: vi.fn(), disconnect() {} };
+  const now = Date.now() / 1000;
+  const all = details();
+  all.progress.sets = [
+    { id: 7, name: null, achievements: [1, 2, 4].map((days) => achievement(days, { unlocked: now - days * DAY })) },
+    { id: 8, name: "Bonus", achievements: [achievement(5, { unlocked: now, hardcore: true }), achievement(6)] },
+  ];
+  answerWith(all);
+  await open(<ActivityTab {...shortcut} page={steamPage} />);
+  const cards = [...page.querySelectorAll(".emu-ra-recent > div")] as HTMLElement[];
+  expect(cards.map((card) => card.textContent)).toEqual([
+    "TodayTitle 5 HARDCOREDescription 525.0% of players have this achievement",
+    "YesterdayTitle 1 Description 150.0% of players have this achievement",
+    expect.stringMatching(/\d+Title 2 /),
+  ]);
+  expect(text()).toMatch(/^Post-Game Summary/);
+  await act(async () => (cards[1].querySelector(".emu-ra-unlock") as HTMLElement).click());
+  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, expect.anything(), undefined);
+});
+
+test("Activity has no summary when nothing was unlocked lately", async () => {
+  await open(<ActivityTab {...shortcut} page={null} />);
+  expect(text()).toContain("Player achieved");
+  expect(text()).not.toContain("Post-Game Summary");
+});
+
 test("Activity shows seven achievements of a day, and opens the page of the player who has them", async () => {
   const steamPage = { open: vi.fn(), disconnect() {} };
   const all = details();
