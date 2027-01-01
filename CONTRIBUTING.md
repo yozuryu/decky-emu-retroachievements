@@ -65,3 +65,5 @@ To see how it all fits together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.m
 2. Choose `patch` (0.0.1 to 0.0.2), `minor` (0.0.2 to 0.1.0), or `major` (0.1.0 to 1.0.0).
 
 It tests and builds the plugin, then commits the new version to `main`, tags it, and publishes the zip. If anything fails before that commit, nothing changes and you can run it again.
+
+The release notes list the commits that changed the plugin's own code, so write commit messages that players can read. `scripts/release-notes.sh v0.0.8` shows the notes of a version.
