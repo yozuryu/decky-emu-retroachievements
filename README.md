@@ -59,6 +59,8 @@ See what you unlocked and the screenshots you took in the last few days, and wha
 
 Steam loses track of screenshots you take of non-Steam games in Gaming Mode, so **Media** stays empty. This plugin finds them again, for all your non-Steam games. Uploading them to Steam may still fail, because of [a bug in Steam](https://github.com/ValveSoftware/steam-for-linux/issues/9335).
 
+<img src="docs/images/screenshots.webp" width="100%" alt="Digital Devil Saga on a Steam Deck, with two screenshots next to an achievement in the post-game summary, and the same screenshots in Media">
+
 ### Game Info
 
 Release details, screenshots, and the usual time to beat and master the game.
