@@ -96,7 +96,7 @@ You'll need Decky Loader 4 and a Steam client from December 2026 or newer.
    https://github.com/yozuryu/decky-emu-retroachievements/releases/latest/download/Emu-RetroAchievements.zip
    ```
 
-When there's a new version, an **Update** button shows up in the plugin's menu. **Check for Updates** looks right away. Version 0.0.1 doesn't have that button yet, so update that one by installing it again from the same URL.
+When there's a new version, an **Update** button shows up at the bottom of the plugin's menu. **Check for Updates** looks right away. Version 0.0.1 doesn't have that button yet, so update that one by installing it again from the same URL.
 
 The update from 0.0.5 or older to 0.0.6 stops at "Installing plugin", because the plugin's name in Decky changed. Restart your Steam Deck to finish it. You stay signed in.
 
@@ -140,11 +140,11 @@ If a game page is empty, check its **Activity** tab first. It'll tell you why. A
 
 | Group               | What it means                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| With achievements   | Your progress shows on the game page.                                                      |
-| No achievements yet | RetroAchievements knows the game, but nobody has made a set for it yet.                    |
-| Unknown version     | RetroAchievements doesn't recognise this file. A different version of the game might work. |
-| Could not be read   | The file is missing, broken, or not supported yet. The list tells you which.               |
-| Not emulated        | There's no game file in the launch options.                                                |
+| With Achievements   | Your progress shows on the game page.                                                      |
+| No Achievements Yet | RetroAchievements knows the game, but nobody has made a set for it yet.                    |
+| Unknown Version     | RetroAchievements doesn't recognise this file. A different version of the game might work. |
+| Unreadable          | The file is missing, broken, or not supported yet. The list tells you which.               |
+| Not Emulated        | There's no game file in the launch options.                                                |
 
 - **Play time looks too low.** RetroAchievements only counts time played in an emulator that's signed in to it.
 - **The scan list is out of date.** Hit **Scan Again**.
@@ -163,7 +163,7 @@ Any of them, as long as the Steam shortcut launches the game file directly. A sh
 No, they only show up on your own device. Your Steam profile doesn't change.
 
 **Do ROM hacks and translations work?**
-Yes, if RetroAchievements knows that exact version of the file. If it doesn't, the game shows up as **Unknown version**.
+Yes, if RetroAchievements knows that exact version of the file. If it doesn't, the game shows up as **Unknown Version**.
 
 **Does it work offline?**
 Games you've opened before show the last known data. Everything else needs a connection.

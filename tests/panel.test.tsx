@@ -205,28 +205,28 @@ test("offers the launch screen and the console badge without an account", async 
   await act(loadSettings);
   await open();
   const saved = () => vi.mocked(backend.calls.save_settings).mock.lastCall?.[0];
-  await press("Launch screen");
+  await press("Launch Screen");
   expect(saved()).toEqual({ ...FIRST_SETTINGS, launch: false });
 
-  expect(button("Position").textContent).toBe("PositionBottom left");
+  expect(button("Position").textContent).toBe("PositionBottom Left");
   await press("Style");
   expect(button("Style").textContent).toBe("StyleSpine");
   expect(page.textContent).toContain("PlayStation 2"); // on the example
   await press("Position");
   expect(saved()).toMatchObject({ badgeStyle: "spine", badgeEdge: "left", badgeCorner: "bottom-left" });
-  await press("Console name");
+  await press("Console Name");
   expect(saved()).toMatchObject({ badgeName: "short" });
   expect(page.textContent).toContain("PS2");
   await press("Style");
-  expect(button("Console name")).toBeUndefined(); // only a spine has it
+  expect(button("Console Name")).toBeUndefined(); // only a spine has it
   await press("Style");
   expect(button("Style").textContent).toBe("StyleFold");
-  for (const place of ["Top left", "Top right", "Bottom right", "Bottom left"]) {
+  for (const place of ["Top Left", "Top Right", "Bottom Right", "Bottom Left"]) {
     await press("Position");
     expect(button("Position").textContent).toBe(`Position${place}`);
   }
 
-  await press("Console badge");
+  await press("Console Badge");
   expect(saved()).toMatchObject({ badge: false, badgeStyle: "fold" });
   expect(button("Style")).toBeUndefined();
 });
@@ -289,17 +289,17 @@ test("scans every game, groups the results and opens a game", async () => {
   await open();
   await press("Scan Games");
   expect(page.textContent).toContain("2 of 3 with achievements");
-  expect(button("Not emulated").textContent).toBe("Not emulated1");
+  expect(button("Not Emulated").textContent).toBe("Not Emulated1");
   const [games] = vi.mocked(backend.calls.save_scan).mock.calls[0] as [{ name: string }[]];
   expect(games.map(({ name }) => name)).toEqual(["Alpha", "Beta", "Gamma"]);
 
   expect(button("Gamma")).toBeUndefined();
-  await press("With achievements");
+  await press("With Achievements");
   const [[route]] = steam.navigate.mock.calls;
 
   await act(async () => root.render(<GamesPage />));
   const lists = [...page.querySelectorAll("section")];
-  expect(lists.map(({ title }) => title)).toEqual(["With achievements", "Not emulated"]);
+  expect(lists.map(({ title }) => title)).toEqual(["With Achievements", "Not Emulated"]);
   expect(lists[0].textContent).toContain("2 games");
   expect(lists[0].id).toBe(route);
   await press("Gamma");
@@ -329,7 +329,7 @@ test("fills in the results during a scan, also after the menu was closed", async
   await act(async () => root.render(null));
   await open();
   expect(page.textContent).toContain("1 of 2 scannedBeta");
-  expect(page.textContent).toContain("With achievements1No achievements yet0");
+  expect(page.textContent).toContain("With Achievements1No Achievements Yet0");
 });
 
 test("tells the player when a scan is done, also after the menu was closed", async () => {
@@ -424,7 +424,7 @@ test("goes on when one game cannot be checked", async () => {
   await open();
   await press("Scan Games");
   expect(page.textContent).toContain("1 of 2 with achievements");
-  expect(button("Could not be read")).toBeDefined();
+  expect(button("Unreadable")).toBeDefined();
 });
 
 test("leaves out games that are no longer in the library", async () => {
@@ -463,19 +463,19 @@ test("lets Decky install a new version", async () => {
   const check = button("Check for Updates");
   await press("Check for Updates");
   expect(backend.calls.check_for_update).toHaveBeenLastCalledWith(true);
-  expect(page.textContent).toContain("Current version1.2.3Update available1.3.0Update");
-  expect(page.textContent?.match(/Update available/g)).toHaveLength(1);
+  expect(page.textContent).toContain("Current Version1.2.3Update Available1.3.0Update");
+  expect(page.textContent?.match(/Update Available/g)).toHaveLength(1);
   expect(button("Update")).toBe(check); // the player finds it where they asked
   await press("Update");
   const [address, name, version, hash] = [update.address, update.name, update.version, update.hash];
   expect(call).toHaveBeenCalledWith("utilities/install_plugin", address, name, version, hash, 2);
 });
 
-test("puts a new version at the top when the menu opens", async () => {
+test("puts a new version at the bottom when the menu opens", async () => {
   const update = { name: "Plugin", version: "1.3.0", address: "https://github.com/plugin.zip", hash: "abc" };
   backend.calls.check_for_update = async () => ({ current: "1.2.3", update, failed: false });
   await open();
-  expect(page.textContent).toMatch(/Update available1\.3\.0Update.*Not signed in/);
+  expect(page.textContent).toContain("Console BadgeCurrent Version1.2.3Update Available1.3.0Update");
 });
 
 test("says when it could not look for a new version", async () => {

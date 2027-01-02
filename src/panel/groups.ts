@@ -4,11 +4,11 @@ import { listShortcuts } from "../steam/shortcut";
 type State = ScannedGame["status"]["state"];
 
 const GROUPS: { id: string; label: string; color: string; states: State[] }[] = [
-  { id: "matched", label: "With achievements", color: "#59bf40", states: ["matched"] },
-  { id: "no-set", label: "No achievements yet", color: "#4a8fc7", states: ["no-set"] },
-  { id: "unknown", label: "Unknown version", color: "#d9a336", states: ["unknown-hash"] },
-  { id: "unreadable", label: "Could not be read", color: "#c9573f", states: ["unreadable", "failed"] },
-  { id: "not-emulated", label: "Not emulated", color: "#5b626b", states: ["not-a-rom"] },
+  { id: "matched", label: "With Achievements", color: "#59bf40", states: ["matched"] },
+  { id: "no-set", label: "No Achievements Yet", color: "#4a8fc7", states: ["no-set"] },
+  { id: "unknown", label: "Unknown Version", color: "#d9a336", states: ["unknown-hash"] },
+  { id: "unreadable", label: "Unreadable", color: "#c9573f", states: ["unreadable", "failed"] },
+  { id: "not-emulated", label: "Not Emulated", color: "#5b626b", states: ["not-a-rom"] },
 ];
 
 /** The games by outcome, with the empty groups. */

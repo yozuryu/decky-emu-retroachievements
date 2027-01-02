@@ -35,12 +35,12 @@ export function SavedData({ scan: { running, time } }: { scan: Scan }) {
 
   if (!saved) return null;
   const rows = [
-    ["Game hashes", number(saved.hashes)],
-    ["Game lists", number(saved.lists)],
+    ["Game Hashes", number(saved.hashes)],
+    ["Game Lists", number(saved.lists)],
     ["Size", fileSize(saved.bytes)],
   ];
   return (
-    <Section title="Saved data">
+    <Section title="Saved Data">
       <div>
         {rows.map(([label, value]) => (
           <div key={label} className="emu-ra-saved">

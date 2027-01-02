@@ -27,7 +27,7 @@ If a change makes one of these wrong, fix it in the same commit.
 
 ## Wording
 
-Text in the plugin and the docs is short and plain. No slogans, and no explaining what the player can already see.
+Text in the plugin and the docs is short and plain. No slogans, and no explaining what the player can already see. Labels use title case, as in Steam. Sentences do not.
 
 ## Commits
 

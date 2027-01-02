@@ -12,7 +12,7 @@ export function KeyField({ value, onChange }: { value: string; onChange(value: s
   return (
     <Focusable onOptionsButton={toggle} onOptionsActionDescription={action}>
       <TextField
-        label="Web API key"
+        label="Web API Key"
         {...type}
         value={value}
         onChange={(event) => onChange(event.target.value)}

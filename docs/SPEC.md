@@ -52,12 +52,12 @@ Every game ends in exactly one state, and the interface always says which:
 - A notification says when a scan is done, or why it ended early. There is none if the player stopped it.
 - If the scan has to wait to stay within the limit on requests, the menu says so.
 - Each group opens on a page of its own, as a library can have hundreds of games.
-- "Missable achievements" and "Story progress" turn those marks on game pages off. They have a switch because RA has them but Steam does not.
-- "Launch screen" and "Console badge" turn off what the plugin adds [outside of game pages](#library). They work without an account. The badge's style, position, and name step to the next choice with each press, and an example above them shows the result.
+- "Missable Achievements" and "Story Progress" turn those marks on game pages off. They have a switch because RA has them but Steam does not.
+- "Launch Screen" and "Console Badge" turn off what the plugin adds [outside of game pages](#library). They work without an account. The badge's style, position, and name step to the next choice with each press, and an example above them shows the result.
 - Every switch is on at first. Neither "Sign Out" nor "Clear" changes the settings.
 - The menu shows how much is saved and can clear it.
-- The menu shows the plugin's version, also to a player who is not signed in. When it opens, it looks for a newer release on GitHub, at most once a day. "Check for Updates" looks right away.
-- If there is a newer version, it appears below the current one and "Check for Updates" turns into "Update". A newer version found as the menu opens also gets an "Update" button at the top. Neither can be used during a scan. Decky asks the player, then installs it.
+- The bottom of the menu shows the plugin's version, also to a player who is not signed in. When it opens, it looks for a newer release on GitHub, at most once a day. "Check for Updates" looks right away.
+- If there is a newer version, it appears below the current one and "Check for Updates" turns into "Update". "Update" cannot be used during a scan. Decky asks the player, then installs it.
 
 ## Game page
 

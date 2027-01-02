@@ -8,10 +8,10 @@ import { Button, Section } from "./parts";
 const STYLES: Record<BadgeStyle, string> = { fold: "Fold", spine: "Spine", plain: "Plain" };
 // Both go around the cover.
 const CORNERS: Record<Corner, string> = {
-  "bottom-left": "Bottom left",
-  "top-left": "Top left",
-  "top-right": "Top right",
-  "bottom-right": "Bottom right",
+  "bottom-left": "Bottom Left",
+  "top-left": "Top Left",
+  "top-right": "Top Right",
+  "bottom-right": "Bottom Right",
 };
 const EDGES: Record<Edge, string> = { bottom: "Bottom", left: "Left", top: "Top", right: "Right" };
 const NAMES: Record<ConsoleName, string> = { long: "Long", short: "Short" };
@@ -46,12 +46,12 @@ export function LibrarySettings() {
     <Section title="Library">
       <div>
         <ToggleField
-          label="Launch screen"
+          label="Launch Screen"
           checked={launch}
           onChange={(checked) => changeSettings({ launch: checked })}
         />
         <ToggleField
-          label="Console badge"
+          label="Console Badge"
           checked={badge}
           bottomSeparator="none"
           onChange={(checked) => changeSettings({ badge: checked })}
@@ -78,7 +78,7 @@ export function LibrarySettings() {
                 onChoose={(choice) => changeSettings({ badgeEdge: choice })}
               />
               <Choice
-                label="Console name"
+                label="Console Name"
                 choices={NAMES}
                 chosen={badgeName}
                 onChoose={(choice) => changeSettings({ badgeName: choice })}

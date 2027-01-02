@@ -9,12 +9,12 @@ export function AchievementSettings() {
     <Section title="Achievements">
       <div>
         <ToggleField
-          label="Missable achievements"
+          label="Missable Achievements"
           checked={missable}
           onChange={(checked) => changeSettings({ missable: checked })}
         />
         <ToggleField
-          label="Story progress"
+          label="Story Progress"
           checked={story}
           bottomSeparator="none"
           onChange={(checked) => changeSettings({ story: checked })}
