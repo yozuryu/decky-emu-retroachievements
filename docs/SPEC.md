@@ -62,10 +62,11 @@ Every game ends in exactly one state, and the interface always says which:
 ## Game page
 
 - **Activity** shows unlocks by day, by the player and by up to five followed players who have the game's most common achievement. A day's unlocks are one row that scrolls to the side. After seven, the row ends with how many more there are. Each one opens the achievements page of the player who has it.
-- At the top, "Post-Game Summary" shows what the player unlocked in the last three days, newest first, as Steam does for its own games. Without any, it is not there.
+- At the top, "Post-Game Summary" shows the achievements and screenshots of the last three days, newest first, as Steam does for its own games. Without any, it is not there. A screenshot opens in Steam's own viewer.
 - Above the feed, "Friends" shows the followed players who have that achievement. Those among the five who unlocked something in the last two weeks have "played recently", with their total time in the game and the day of their last unlock. The others are shown as pictures. Both open the player's RA profile.
 - **Your Stuff** shows progress and achievements, with one card for each set. "View All Achievements" opens Steam's own achievements page, filled with RA's sets.
-- On that page, "Show Global Stats" shows RA's percentages, and "Compare to friends..." offers everyone the player follows. The player appears with their RA name and picture.
+- Steam's "Media" section on the same tab shows the screenshots taken in Gaming Mode, which Steam itself does not find for a non-Steam game. This goes for every non-Steam game, emulated or not.
+- On the achievements page, "Show Global Stats" shows RA's percentages, and "Compare to friends..." offers everyone the player follows. The player appears with their RA name and picture.
 - **Community** shows the latest masters, high scores, leaderboards with the player's own entry, and comments.
 - **Game Info** replaces Steam's "detailed information is unavailable" once RA's data is there.
 - Next to the Play button, Steam's own "Last Played" and "Play Time" show what RA recorded. A later date or a longer time that Steam already knows wins. The library's sorting does not change.

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { accountChanged } from "../src/account";
 import type { Achievement, Details, GameStatus } from "../src/backend";
 import { changeSettings } from "../src/settings";
+import type { AppOverview } from "../src/steam/gamePage";
+import { findScreenshots } from "../src/steam/screenshots";
 import { ActivityTab } from "../src/tabs/ActivityTab";
 import { CommunityTab } from "../src/tabs/CommunityTab";
 import { GameInfoTab } from "../src/tabs/GameInfoTab";
@@ -24,6 +26,11 @@ vi.mock("@decky/api", () => ({
       if (method === "saved_details") return backend.saved[argument] ?? null;
       return method === "load_details" ? backend.load(argument) : undefined;
     },
+}));
+const steam = vi.hoisted(() => ({
+  push: vi.fn(),
+  screenshots: [] as { strGameID: string; hHandle: number; nCreated: number; strUrl: string }[],
+  onScreenshot: new Set<() => void>(),
 }));
 /** Stands in for what Steam draws its highlight in. It is found by what its code mentions. */
 const steamsLayer = vi.hoisted(() => ({ children }: { children?: ReactNode }) => {
@@ -51,12 +58,21 @@ vi.mock("@decky/ui", () => ({
     </button>
   ),
   Navigation: { NavigateToExternalWeb: vi.fn() },
+  Router: {
+    WindowStore: {
+      GamepadUIMainWindowInstance: {
+        m_history: { location: { pathname: "/" }, listen: () => () => {}, push: steam.push },
+      },
+    },
+  },
 }));
 
 const file = "game.nes";
 const game = { id: 7, title: "Homebrew Deluxe", system: "NES", systemId: 7, achievements: 3, points: 30 };
 const matched: GameStatus = { state: "matched", file, game };
-const shortcut = { appId: 1, name: "My shortcut" };
+const CUT_ID = 1;
+const shortcut = { appId: 0x80000000 + CUT_ID, name: "My shortcut" };
+const GAME_ID = "9223372041183330304";
 const DAY = 24 * 60 * 60;
 const NOON = Date.UTC(2020, 5, 15, 12) / 1000;
 
@@ -107,6 +123,10 @@ const details = (): Details => ({
   times: { beat: 3600, master: null },
 });
 
+/** Stands in for Steam's own Your Stuff tab, which draws the sections that it is told to. */
+const SteamTab = ({ overview, setSections }: { overview: { gameid: string }; setSections: Set<string> }) =>
+  [...setSections].map((section) => <p key={section}>{`${section} ${overview.gameid}`}</p>);
+const SteamPage = (_props: { overview: AppOverview }) => null;
 const unregister = vi.fn();
 let answers: boolean;
 let devices: string[];
@@ -139,10 +159,14 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(console, "warn").mockImplementation(() => {});
   answers = true;
+  steam.screenshots = [];
+  steam.push.mockReset();
   unregister.mockReset();
   devices = ["0"];
   vi.stubGlobal("appStore", {
-    GetAppOverviewByAppID: () => ({ per_client_data: devices.map((clientid) => ({ clientid })) }),
+    allApps: [],
+    GetAppOverviewByAppID: (id: number) =>
+      id === CUT_ID ? null : { per_client_data: devices.map((clientid) => ({ clientid })), GetGameID: () => GAME_ID },
   });
   vi.stubGlobal("SteamClient", {
     Apps: {
@@ -156,6 +180,14 @@ beforeEach(() => {
         lifetimeListeners.add(callback);
         return { unregister: () => lifetimeListeners.delete(callback) };
       },
+      RegisterForScreenshotNotification(callback: () => void) {
+        steam.onScreenshot.add(callback);
+        return { unregister: () => steam.onScreenshot.delete(callback) };
+      },
+    },
+    Screenshots: {
+      GetAllAppsLocalScreenshotsCount: async () => steam.screenshots.length,
+      GetAllAppsLocalScreenshotsRange: async (from: number, to: number) => steam.screenshots.slice(from, to + 1),
     },
   });
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -194,7 +226,7 @@ test.each<[string, GameStatus, string[]]>([
   backend.identify = vi.fn(async () => status);
   await open(<ActivityTab {...shortcut} page={null} />);
   for (const expected of texts) expect(text()).toContain(expected);
-  expect(backend.identify).toHaveBeenCalledExactlyOnceWith('"/emu" "/roms/1.nes"');
+  expect(backend.identify).toHaveBeenCalledExactlyOnceWith('"/emu" "/roms/2147483649.nes"');
   expect(unregister).toHaveBeenCalledOnce();
 });
 
@@ -257,7 +289,71 @@ test("Activity sums up what the player unlocked in the last three days", async (
   ]);
   expect(text()).toMatch(/^Post-Game Summary/);
   await act(async () => (cards[1].querySelector(".emu-ra-unlock") as HTMLElement).click());
-  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, expect.anything(), undefined);
+  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(shortcut.appId, expect.anything(), undefined);
+});
+
+const shot = (strGameID: string, hHandle: number, nCreated: number) => ({
+  strGameID,
+  hHandle,
+  nCreated,
+  strUrl: `${hHandle}.jpg`,
+});
+
+test("Activity puts new screenshots in the summary, also those under the cut id", async () => {
+  const now = Date.now() / 1000;
+  const all = details();
+  all.progress.sets[0].achievements = [achievement(1, { unlocked: now - 20 })];
+  answerWith(all);
+  steam.screenshots = [
+    shot(GAME_ID, 1, now - 30),
+    shot(String(CUT_ID), 2, now - 10),
+    shot("620", 3, now),
+    shot(String(CUT_ID), 4, now - 4 * DAY),
+  ];
+  await open(<ActivityTab {...shortcut} page={null} />);
+  const pictures = () => [...page.querySelectorAll<HTMLImageElement>(".emu-ra-recent img")].map(({ src }) => src);
+  const expected = ["https://steamloopback.host/2.jpg", "https://media/1.png", "https://steamloopback.host/1.jpg"];
+  expect(pictures()).toEqual(expected);
+  expect(page.querySelectorAll(".emu-ra-recent-other")).toHaveLength(2);
+
+  (page.querySelector(".emu-ra-recent-shot") as HTMLElement).click();
+  expect(steam.push).toHaveBeenCalledExactlyOnceWith("/media/item/screenshot/1_2", {
+    item: { type: "screenshot", id: "1_2" },
+  });
+
+  steam.screenshots.push(shot(String(CUT_ID), 5, now));
+  await act(async () => {
+    for (const listener of steam.onScreenshot) listener();
+  });
+  expect(pictures()).toEqual(["https://steamloopback.host/5.jpg", ...expected]);
+  act(() => root.render(null));
+  expect(steam.onScreenshot.size).toBe(0);
+});
+
+test("Steam's Media section looks under the id that has the screenshots, and the other sections do not", async () => {
+  const overview = { appid: shortcut.appId, gameid: GAME_ID, display_name: "My shortcut", BIsShortcut: () => true };
+  const sections = new Set(["nonsteam", "notes", "screenshots"]);
+  const tab = () => findScreenshots(<SteamTab overview={overview} setSections={sections} />);
+  const shown = () => [...page.querySelectorAll("p")].map(({ textContent }) => textContent);
+  const others = [`nonsteam ${GAME_ID}`, `notes ${GAME_ID}`];
+
+  const SetShortcutOverride = vi.fn();
+  vi.stubGlobal("screenshotStore", { SetShortcutOverride });
+
+  await open(tab());
+  expect(SetShortcutOverride).toHaveBeenCalledExactlyOnceWith(0, shortcut.appId);
+  expect(shown()).toEqual([`screenshots ${GAME_ID}`, ...others]);
+  steam.screenshots = [shot(String(CUT_ID), 1, NOON)];
+  await act(async () => {
+    for (const listener of steam.onScreenshot) listener();
+  });
+  expect(shown()).toEqual([`screenshots ${CUT_ID}`, ...others]);
+  expect(overview.gameid).toBe(GAME_ID);
+});
+
+test("Steam's Your Stuff tab stays as it is without a Media section", () => {
+  const content = <SteamPage overview={{ appid: 1, display_name: "", BIsShortcut: () => true }} />;
+  expect(findScreenshots(content)).toBe(content);
 });
 
 test("Activity has no summary when nothing was unlocked lately", async () => {
@@ -285,9 +381,17 @@ test("Activity shows seven achievements of a day, and opens the page of the play
   expect(rows[1][7].textContent).toBe("+2...and 2 more achievementsView all of Friend's achievements");
 
   await act(async () => rows[0][0].click());
-  expect(steamPage.open).toHaveBeenLastCalledWith(1, expect.objectContaining({ username: "Player" }), undefined);
+  expect(steamPage.open).toHaveBeenLastCalledWith(
+    shortcut.appId,
+    expect.objectContaining({ username: "Player" }),
+    undefined,
+  );
   await act(async () => rows[1][7].click());
-  expect(steamPage.open).toHaveBeenLastCalledWith(1, expect.objectContaining({ username: "Player" }), "Friend");
+  expect(steamPage.open).toHaveBeenLastCalledWith(
+    shortcut.appId,
+    expect.objectContaining({ username: "Player" }),
+    "Friend",
+  );
 });
 
 test("Activity shows who unlocked something in the last two weeks, with their time in the game", async () => {
@@ -310,7 +414,7 @@ test("Activity shows who unlocked something in the last two weeks, with their ti
   expect(pictures.map((address) => address?.match(/(\w+)\.png/)?.[1])).toEqual(["Old", "Unknown"]);
 
   all.friends = { followed: ["Latest"], played: ["Latest"], friends: friends.slice(2) };
-  await act(async () => gameClosed({ unAppID: 1, bRunning: false }));
+  await act(async () => gameClosed({ unAppID: shortcut.appId, bRunning: false }));
   await act(settle);
   expect(text()).toContain("1 friend has played recently");
   expect(text()).not.toContain("Played previously");
@@ -416,11 +520,11 @@ test("loads new details when the game closes", async () => {
   const loads = () => vi.mocked(backend.load).mock.calls.filter(([part]) => part === "progress").length;
   await open(<YourStuffTab {...shortcut} page={null} />);
   expect(loads()).toBe(1);
-  await act(async () => gameClosed({ unAppID: 1, bRunning: true }));
+  await act(async () => gameClosed({ unAppID: shortcut.appId, bRunning: true }));
   await act(async () => gameClosed({ unAppID: 2, bRunning: false }));
   await act(settle);
   expect(loads()).toBe(1);
-  await act(async () => gameClosed({ unAppID: 1, bRunning: false }));
+  await act(async () => gameClosed({ unAppID: shortcut.appId, bRunning: false }));
   await act(settle);
   expect(loads()).toBe(2);
 });
@@ -458,7 +562,7 @@ test("Your Stuff shows progress and opens Steam's page", async () => {
     friends: all.friends.friends,
     loadPlayer: expect.any(Function),
   };
-  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(1, content, undefined);
+  expect(steamPage.open).toHaveBeenCalledExactlyOnceWith(shortcut.appId, content, undefined);
 });
 
 test("Your Stuff opens the badge that has focus", async () => {

@@ -101,6 +101,19 @@ Upright covers and the wide cover of the latest game on the home screen are two 
 - Steam does not give the launch options of games that only another device has, just the program. A shortcut whose program field also holds the ROM still works.
 - A list from Decky's `Dropdown` opens in the main window and closes the menu for that time. The menu then comes back at its top. The badge's settings are therefore buttons.
 
+## Screenshots
+
+In Gaming Mode, Steam files the screenshots of a non-Steam game under what is left of its app id after cutting it, and then looks for them under the full game id. "Media" on the Your Stuff tab is therefore empty. This is a bug in Steam, open since 2022 as [steam-for-linux#9335](https://github.com/ValveSoftware/steam-for-linux/issues/9335). `src/steam/screenshots.tsx` looks under all of them.
+
+- Until the end of 2026 the last 24 bits were left, as in that report. On a Steam Deck with client 1798075442 it is the last 30 bits, with the top 6 of them moved up by 2: screenshots of `0xD1AAE325` were under `0x44AAE325`, and older ones of other games still under the last 24 bits. None were under the full id. Steam's interface does not know the new form and takes it for an unknown kind of game.
+- `screenshotIds` in `src/steam/shortcut.ts` gives the full id and both cut ones. A cut id that another shortcut or a Steam game in the library has too is not used.
+- `SteamClient.Screenshots.GetAllAppsLocalScreenshotsRange` lists the screenshots of all games, with the id each is filed under in `strGameID`. `GetScreenshotsInTimeRange` takes an app id and is what Steam's own summary uses.
+- Steam's Your Stuff tab is a function component that draws the sections in its `setSections`. The plugin draws it twice: once with only `screenshots` and an `overview` whose `gameid` is the one that has the newest screenshot, and once with the rest. "Manage my items" follows the same id.
+- "Manage my items" also counts uploads. For an id that Steam's interface does not understand, it looks up key 0 in `screenshotStore` to name the game, finds nothing, and counts the uploads of every game: 703 instead of 3. The plugin puts the app id there.
+- The screenshots themselves are not changed. Steam opens, exports, and deletes a file by the id it is filed under, so another id in its data would break that.
+- `/media/item/screenshot/<strGameID>_<hHandle>` opens one, with the same type and id as `item` in the history's state.
+- In Steam's summary a screenshot is 126 pixels tall, achievements beside it are centred, and a dot stands between different kinds of items. Measured with stand-ins in both.
+
 ## Highlight and focus
 
 - Steam draws the highlight of the selected element in the closest layer around it, which is normally the one of the whole tab. In a row that scrolls to the side it followed up to 49 pixels late and was not cut off at the row's edge. `src/steam/highlight.ts` gives each row a layer of its own. The row needs `position: relative`, or the layer does not scroll with it.
@@ -117,7 +130,7 @@ Upright covers and the wide cover of the latest game on the home screen are two 
 Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam game with `getComputedStyle`. Steam's own class names change between builds, so they are not used.
 
 - An activity row holds seven achievements, then a tile with how many more there are. Steam's code calls this `maxshown:7`.
-- Steam's own "Post-Game Summary" covers the last three days (`r4n` in its code) and leaves out non-Steam games. Its data is in `appSpotlightStore`, whose `BSimulateSummaryFakeAchievement(appId)` shows it for a Steam game without unlocking anything. Steam's also has screenshots and clips, which ours leaves out. Only the desktop version has a close button.
+- Steam's own "Post-Game Summary" covers the last three days (`r4n` in its code) and leaves out non-Steam games. Its data is in `appSpotlightStore`, whose `BSimulateSummaryFakeAchievement(appId)` shows it for a Steam game without unlocking anything. Steam's also has clips and trading cards, which ours leaves out. Only the desktop version has a close button.
 - Steam writes dates on a game's page in the player's language alone (`LocalizeRtime32ToShorterDate`), so a player in Indonesia who uses English sees "December 29". Its achievements page adds the country, and writes "16 Sept 2025".
 
 ## RetroAchievements
@@ -178,18 +191,22 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 | The page's details move or change                                       | One warning, no "Last Played" and "Play Time"                            |
 | The store of launches or the launch screen changes                      | Warning at load, or no launch screen, or a logo of Steam's own size      |
 | The cover classes change                                                | Warning at load, no console badges                                       |
+| The Your Stuff tab no longer has `setSections`                          | "Media" is empty again                                                   |
 | The highlight layer cannot be found                                     | Warning at load, the highlight lags behind in rows                       |
 | The history object moves                                                | The second warning above and the hardcore marks on Steam's page are lost |
 
 ## Known limits
 
 - Another plugin that fills Game Info for non-Steam games is hidden by this one when the game is matched.
+- "Media" shows one id at a time, the one with the newest screenshot. Older ones under the other cut id are missing there, and so are clips, recordings, and anything else under the full id. Steam's media library still has them.
+- Screenshots filed under a cut id still cannot be uploaded to Steam.
 - Enabling the plugin while a game page is open shows the panel only after the page renders again, for example on the next visit.
 - `@decky/ui`'s `unpatch` throws if another plugin replaced the same `render` without using Decky's patch functions.
 - With focus inside a tab's content on a freshly opened page, the first press of the next-tab key does nothing visible. Steam does the same without this plugin.
 
 ## Not tested
 
+- Showing the screenshots on a Steam Deck. The ids were read on one, and the rest was tried on a Mac with stand-ins.
 - The launch screen and the console badge on a Steam Deck.
 - Every part of the plugin on a Steam Deck. It runs there, but the details were checked on a Mac, with key events for a controller.
 - The game page inside the in-game overlay, and Steam's desktop mode.

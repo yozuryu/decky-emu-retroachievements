@@ -93,12 +93,16 @@ export const styles = `
 
 .emu-ra-row.emu-ra-recent { gap: 22px; margin: 0; padding: 10px 12px 15px; scroll-padding: 0 12px; border-radius: 3px;
   background: rgba(103, 112, 123, 0.2); }
-.emu-ra-recent > div { flex-shrink: 0; }
+.emu-ra-recent > div { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; }
 .emu-ra-recent-next { position: relative; margin-left: 76px; }
 .emu-ra-recent-next::before { content: ""; position: absolute; top: 24px; bottom: 6px; left: -50px; width: 2px;
   background: rgba(132, 154, 182, 0.6); }
+.emu-ra-recent-other { position: relative; margin-left: 48px; }
+.emu-ra-recent-other::before { content: ""; position: absolute; top: calc(50% - 3px); left: -38px; width: 6px;
+  height: 6px; border-radius: 50%; background: rgba(132, 154, 182, 0.3); }
 .emu-ra-recent-day { height: 24px; font-size: 14px; color: #cacbcd; }
 .emu-ra-recent .emu-ra-unlock { box-sizing: border-box; max-width: 336px; }
+.emu-ra-recent-shot img { display: block; height: 126px; box-shadow: 2px 2px 8px #000; }
 .emu-ra-recent-rate { font-size: 13px; color: #717070; white-space: nowrap; }
 
 .emu-ra-comments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

@@ -6,6 +6,7 @@ interface SteamWindows {
 
 interface SteamHistory {
   location: { pathname: string };
+  push(path: string, state?: unknown): void;
   listen(onChange: (location: { pathname: string }) => void): () => void;
 }
 

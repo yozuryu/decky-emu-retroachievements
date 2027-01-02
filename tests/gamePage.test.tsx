@@ -185,3 +185,20 @@ test("reports a shortcut page on which no known tab appears", () => {
   vi.advanceTimersByTime(60_000);
   expect(report).toHaveBeenCalledOnce();
 });
+
+test("draws Steam's content in another way only for shortcuts, and as it was if that fails", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const adapt = vi.fn((content: ReactNode) => <b>{content}</b>);
+  const removePanels = addPanels({ ...panels, achievements: { ...panels.achievements, adapt } }, report);
+  show("achievements", steamGame);
+  expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
+  show("achievements", shortcut);
+  expect(page.innerHTML).toBe("<div><aside>Homebrew 1</aside><b><p>Steam content</p></b></div>");
+  act(removePanels);
+  expect(page.innerHTML).toBe("<div><p>Steam content</p></div>");
+
+  remove = addPanels({ ...panels, achievements: { ...panels.achievements, adapt: () => <BrokenPanel /> } }, report);
+  show("achievements", shortcut);
+  expect(page.innerHTML).toContain("<p>Steam content</p>");
+  expect(report).toHaveBeenCalledOnce();
+});

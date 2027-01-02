@@ -12,6 +12,7 @@ import { connectCovers } from "./steam/covers";
 import { addPanels, type PanelPlacement } from "./steam/gamePage";
 import { connectLaunchScreen } from "./steam/launchScreen";
 import { connectPlayBar } from "./steam/playBar";
+import { disconnectScreenshots, findScreenshots } from "./steam/screenshots";
 import { ActivityTab } from "./tabs/ActivityTab";
 import { CommunityTab } from "./tabs/CommunityTab";
 import { GameInfoTab } from "./tabs/GameInfoTab";
@@ -23,8 +24,8 @@ export default definePlugin(() => {
   const bar = connectPlayBar(reportProblem);
   const removeLaunchScreen = connectLaunchScreen(() => currentSettings().launch, reportProblem);
   const removeBadges = connectCovers((appId) => <ConsoleBadge appId={appId} />, reportProblem);
-  const withPlayTime = ({ place, show }: PanelPlacement): PanelPlacement => ({
-    place,
+  const withPlayTime = ({ show, ...placement }: PanelPlacement): PanelPlacement => ({
+    ...placement,
     show: (game, steamContent) => (
       <PlayTime appId={game.appId} bar={bar}>
         {show(game, steamContent)}
@@ -34,7 +35,11 @@ export default definePlugin(() => {
   const removePanels = addPanels(
     {
       activity: withPlayTime({ place: "after", show: (game) => <ActivityTab {...game} page={page} /> }),
-      achievements: withPlayTime({ place: "before", show: (game) => <YourStuffTab {...game} page={page} /> }),
+      achievements: withPlayTime({
+        place: "before",
+        show: (game) => <YourStuffTab {...game} page={page} />,
+        adapt: findScreenshots,
+      }),
       friends: withPlayTime({ place: "after", show: (game) => <CommunityTab {...game} /> }),
       info: withPlayTime({
         place: "instead",
@@ -58,6 +63,7 @@ export default definePlugin(() => {
       removeBadges();
       removeLaunchScreen();
       bar.disconnect();
+      disconnectScreenshots();
       page?.disconnect();
     },
   };

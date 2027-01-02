@@ -6,6 +6,7 @@ import { type PanelStatus, useDetails, useGameStatus } from "../gameData";
 import { shownRate } from "../markers";
 import type { AchievementsPage } from "../steam/achievementsPage";
 import type { ShortcutGame } from "../steam/gamePage";
+import { openScreenshot, screenshotId, useScreenshots } from "../steam/screenshots";
 import { achievementsOpener, type OpenAchievements } from "./openAchievements";
 import { Avatar, Badge, Button, HardcoreLabel, openSite, Readable, Row, Section, Tab } from "./parts";
 
@@ -38,7 +39,7 @@ export function ActivityTab({ appId, name, page }: ShortcutGame & { page: Achiev
   const open = achievementsOpener(page, appId, status, progress, friends);
   return (
     <Tab>
-      <PostGameSummary progress={progress} open={open && (() => open())} />
+      <PostGameSummary appId={appId} progress={progress} open={open && (() => open())} />
       {friends && friends.played.length > 0 && <Friends {...friends} />}
       <Feed entries={feed(progress, friends)} me={progress.username} open={open} />
       {outdated && <div className="emu-ra-note">RetroAchievements did not answer, so this may not be up to date.</div>}
@@ -46,36 +47,66 @@ export function ActivityTab({ appId, name, page }: ShortcutGame & { page: Achiev
   );
 }
 
-/** What the player unlocked lately, newest first. Steam has the same for its own games. */
-function PostGameSummary({ progress, open }: { progress: Details["progress"]; open: (() => void) | null }) {
+/** What the player unlocked and took pictures of lately, newest first. Steam has the same for its own games. */
+function PostGameSummary({ appId, progress, open }: SummaryProps) {
   const since = Date.now() / 1000 - SUMMARY_DAYS * 24 * 60 * 60;
+  const action = open ? { onActivate: open, onOKActionDescription: "View Achievements" } : {};
   const unlocks = progress.sets
     .flatMap((set) => set.achievements)
-    .filter(({ unlocked }) => Number(unlocked) > since)
-    .sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
-  if (!unlocks.length) return null;
+    .map((achievement) => ({
+      kind: "unlock",
+      time: Number(achievement.unlocked),
+      key: String(achievement.id),
+      card: (
+        <Unlock achievement={achievement} action={action}>
+          <div className="emu-ra-recent-rate">
+            {percent(shownRate(achievement), 1)} of players have this achievement
+          </div>
+        </Unlock>
+      ),
+    }));
+  const screenshots = useScreenshots(appId).map((screenshot) => ({
+    kind: "screenshot",
+    time: screenshot.nCreated,
+    key: screenshotId(screenshot),
+    card: (
+      <Readable
+        className="emu-ra-recent-shot"
+        onActivate={() => openScreenshot(screenshot)}
+        onOKActionDescription="View Screenshot"
+      >
+        <img alt="Screenshot" loading="lazy" src={screenshot.strUrl} />
+      </Readable>
+    ),
+  }));
+  const items = [...unlocks, ...screenshots].filter(({ time }) => time > since).sort((a, b) => b.time - a.time);
+  if (!items.length) return null;
 
-  const days = unlocks.map(({ unlocked }) => day(Number(unlocked)));
-  const action = open ? { onActivate: open, onOKActionDescription: "View Achievements" } : {};
+  const days = items.map(({ time }) => day(time));
+  const isNewDay = (index: number) => days[index] !== days[index - 1];
+  const separator = (index: number) => {
+    if (index === 0) return undefined;
+    if (isNewDay(index)) return "emu-ra-recent-next";
+    return items[index].kind !== items[index - 1].kind ? "emu-ra-recent-other" : undefined;
+  };
   return (
     <Section heading="Post-Game Summary">
       <Row className="emu-ra-recent">
-        {unlocks.map((achievement, index) => (
-          <div
-            key={achievement.id}
-            className={index > 0 && days[index] !== days[index - 1] ? "emu-ra-recent-next" : undefined}
-          >
-            <div className="emu-ra-recent-day">{days[index] !== days[index - 1] && days[index]}</div>
-            <Unlock achievement={achievement} action={action}>
-              <div className="emu-ra-recent-rate">
-                {percent(shownRate(achievement), 1)} of players have this achievement
-              </div>
-            </Unlock>
+        {items.map(({ key, card }, index) => (
+          <div key={key} className={separator(index)}>
+            <div className="emu-ra-recent-day">{isNewDay(index) && days[index]}</div>
+            {card}
           </div>
         ))}
       </Row>
     </Section>
   );
+}
+
+interface SummaryProps {
+  appId: number;
+  progress: Details["progress"];
+  open: (() => void) | null;
 }
 
 /**

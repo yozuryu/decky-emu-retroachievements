@@ -14,7 +14,12 @@ export interface PanelPlacement {
   /** Where the panel goes. "instead" gives it Steam's own content, to show when it has nothing better. */
   place: "before" | "after" | "instead";
   show(game: ShortcutGame, steamContent: ReactNode): ReactElement;
+  /** Draws Steam's own content of the tab in another way. */
+  adapt?(steamContent: SteamContent): ReactElement;
 }
+
+/** What Steam puts in a tab. Its other props differ by tab. */
+export type SteamContent = ReactElement<{ overview: AppOverview }>;
 
 /** Steam's names for the tabs Activity, Your Stuff, Community and Game Info. */
 export type SectionName = "activity" | "achievements" | "friends" | "info";
@@ -28,7 +33,7 @@ export interface AppOverview {
 }
 
 // Steam wraps the content of each game page tab in one of these.
-type TabSection = Component<{ name: string; children: ReactElement<{ overview: AppOverview }> }>;
+type TabSection = Component<{ name: string; children: SteamContent }>;
 
 const GAME_PAGE = /^\/library\/app\/(\d+)(?:\/tab\/\w+)?$/;
 const PAGE_LOAD_MS = 10_000;
@@ -66,7 +71,7 @@ export function addPanels(panels: Record<SectionName, PanelPlacement>, report: R
     recognisedApps.add(appid);
 
     if (!enabled.has(name) || !isShortcut(steamContent.props.overview)) return rendered;
-    const { show, place } = panels[name as SectionName];
+    const { show, place, adapt } = panels[name as SectionName];
     const fallback = place === "instead" ? rendered.props.children : null;
     const slot = (
       <Slot
@@ -80,10 +85,23 @@ export function addPanels(panels: Record<SectionName, PanelPlacement>, report: R
       </Slot>
     );
     if (place === "instead") return cloneElement(rendered, undefined, slot);
+    const content = adapt ? (
+      <Slot
+        key={`emu-retroachievements/${name}/content`}
+        owner={section}
+        owners={mountedSections}
+        onCrash={(error) => onCrash(name, error)}
+        fallback={steamContent}
+      >
+        {adapt(steamContent)}
+      </Slot>
+    ) : (
+      rendered.props.children
+    );
     // The slot is always there, also while the panel shows nothing, so Steam's content is not mounted again.
     return place === "before"
-      ? cloneElement(rendered, undefined, slot, rendered.props.children)
-      : cloneElement(rendered, undefined, rendered.props.children, slot);
+      ? cloneElement(rendered, undefined, slot, content)
+      : cloneElement(rendered, undefined, content, slot);
   }
 
   const TabSectionClass = findVar(isTabSection);

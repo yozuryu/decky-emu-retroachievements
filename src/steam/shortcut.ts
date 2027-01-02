@@ -36,6 +36,22 @@ export const listShortcuts = () =>
 export const findShortcut = (gameId: string) =>
   [...store().allApps].find((app) => app.BIsShortcut() && app.GetGameID() === gameId)?.appid;
 
+/**
+ * Gaming Mode files the screenshots of a non-Steam game under what is left of its app id: the last 24 bits, or since the
+ * end of 2026 the last 30, with the top 6 of them moved up by 2.
+ */
+const cutIds = (appId: number) => [(((appId & 0x3f000000) << 2) | (appId & 0xffffff)) >>> 0, appId & 0xffffff];
+
+/** The ids that a non-Steam game's screenshots may be under. Cut ids that another game has too are left out. */
+export function screenshotIds(appId: number): string[] {
+  const gameId = store().GetAppOverviewByAppID(appId)?.GetGameID();
+  const others = [...store().allApps].filter((app) => app.appid !== appId && app.BIsShortcut());
+  const isShared = (id: number) =>
+    store().GetAppOverviewByAppID(id) || others.some(({ appid }) => cutIds(appid).includes(id));
+  const unique = cutIds(appId).filter((id) => !isShared(id));
+  return [...(gameId ? [gameId] : []), ...unique.map(String)];
+}
+
 /** The program and the launch options of a non-Steam game, as one command. */
 export function getLaunchCommand(appId: number): Promise<string> {
   return new Promise((resolve, reject) => {
