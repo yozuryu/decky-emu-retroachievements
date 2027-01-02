@@ -105,7 +105,7 @@ Upright covers and the wide cover of the latest game on the home screen are two 
 
 In Gaming Mode, Steam files the screenshots of a non-Steam game under what is left of its app id after cutting it, and then looks for them under the full game id. "Media" on the Your Stuff tab is therefore empty. This is a bug in Steam, open since 2022 as [steam-for-linux#9335](https://github.com/ValveSoftware/steam-for-linux/issues/9335). `src/steam/screenshots.tsx` looks under all of them.
 
-- Until the end of 2026 the last 24 bits were left, as in that report. On a Steam Deck with client 1798075442 it is the last 30 bits, with the top 6 of them moved up by 2: screenshots of `0xD1AAE325` were under `0x44AAE325`, and older ones of other games still under the last 24 bits. None were under the full id. Steam's interface does not know the new form and takes it for an unknown kind of game.
+- Until the end of 2026 the last 24 bits were left, as in that report. On a Steam Deck with client 1798075442 it is the last 30 bits, with the top 6 of them moved up by 2: screenshots of `0xD1AAE325` were under `0x44AAE325`, and older ones of other games still under the last 24 bits. None were under the full id. Version 0.0.9 found them on that Steam Deck. Steam's interface does not know the new form and takes it for an unknown kind of game.
 - `screenshotIds` in `src/steam/shortcut.ts` gives the full id and both cut ones. A cut id that another shortcut or a Steam game in the library has too is not used.
 - `SteamClient.Screenshots.GetAllAppsLocalScreenshotsRange` lists the screenshots of all games, with the id each is filed under in `strGameID`. `GetScreenshotsInTimeRange` takes an app id and is what Steam's own summary uses.
 - Steam's Your Stuff tab is a function component that draws the sections in its `setSections`. The plugin draws it twice: once with only `screenshots` and an `overview` whose `gameid` is the one that has the newest screenshot, and once with the rest. "Manage my items" follows the same id.
@@ -199,14 +199,14 @@ Sizes and colours in `src/tabs/styles.ts` were measured on the page of a Steam g
 
 - Another plugin that fills Game Info for non-Steam games is hidden by this one when the game is matched.
 - "Media" shows one id at a time, the one with the newest screenshot. Older ones under the other cut id are missing there, and so are clips, recordings, and anything else under the full id. Steam's media library still has them.
-- Screenshots filed under a cut id still cannot be uploaded to Steam.
+- Screenshots filed under a cut id may fail to upload to Steam. The report above says they do for the last 24 bits.
 - Enabling the plugin while a game page is open shows the panel only after the page renders again, for example on the next visit.
 - `@decky/ui`'s `unpatch` throws if another plugin replaced the same `render` without using Decky's patch functions.
 - With focus inside a tab's content on a freshly opened page, the first press of the next-tab key does nothing visible. Steam does the same without this plugin.
 
 ## Not tested
 
-- Showing the screenshots on a Steam Deck. The ids were read on one, and the rest was tried on a Mac with stand-ins.
+- Uploading a screenshot that is filed under a cut id.
 - The launch screen and the console badge on a Steam Deck.
 - Every part of the plugin on a Steam Deck. It runs there, but the details were checked on a Mac, with key events for a controller.
 - The game page inside the in-game overlay, and Steam's desktop mode.

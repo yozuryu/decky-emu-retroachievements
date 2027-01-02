@@ -51,9 +51,13 @@ Compare your achievements with up to three people you follow on RetroAchievement
 
 ### Activity and Community
 
-See what you unlocked in the last few days, and what the people you follow are up to. There are also the latest masters, high scores, leaderboards, and comments.
+See what you unlocked and the screenshots you took in the last few days, and what the people you follow are up to. There are also the latest masters, high scores, leaderboards, and comments.
 
 <img src="docs/images/activity-community.webp" width="100%" alt="The Activity and Community tabs of Digital Devil Saga, with a post-game summary, the latest masters, and comments">
+
+### Screenshots
+
+Steam loses track of screenshots you take of non-Steam games in Gaming Mode, so **Media** stays empty. This plugin finds them again, for all your non-Steam games. Uploading them to Steam may still fail, because of [a bug in Steam](https://github.com/ValveSoftware/steam-for-linux/issues/9335).
 
 ### Game Info
 
